@@ -91,23 +91,30 @@ class TemplateController extends Controller
         }
 
         $nomor = strtr($template->format_nomor, [
-            '{urutan}'       => '001',
+            '{urutan}'       => '09',
             '{kode}'         => $template->jenisSurat->kode,
             '{bulan_romawi}' => 'XI',
             '{tahun}'        => (string) now()->year,
         ]);
 
-        $anggota = '<table class="table table-bordered table-sm"><tr><th>No</th><th>Nama</th><th>NIM</th></tr>'
-            . '<tr><td>1</td><td>Mahasiswa Contoh Satu</td><td>000000001</td></tr>'
-            . '<tr><td>2</td><td>Mahasiswa Contoh Dua</td><td>000000002</td></tr></table>';
+        $dataMahasiswa = '<table style="border-collapse:collapse;">'
+            . '<tr><td style="width:150px;">Nama</td><td>: Mahasiswa Contoh Satu</td></tr>'
+            . '<tr><td>NIM</td><td>: 000000001</td></tr>'
+            . '<tr><td>Program Studi</td><td>: S1 Contoh Program Studi</td></tr></table>';
+
+        $anggota = '<table style="border-collapse:collapse;margin-left:30px;">'
+            . '<tr><td style="width:30px;">1.</td><td style="width:60%;">Mahasiswa Contoh Satu</td><td>NIM. 000000001</td></tr>'
+            . '<tr><td>2.</td><td>Mahasiswa Contoh Dua</td><td>NIM. 000000002</td></tr></table>';
 
         $ganti += [
             '[[nomor_surat]]'    => e($nomor),
-            '[[tanggal_surat]]'  => now()->translatedFormat('d F Y'),
+            '[[tanggal_surat]]'  => now()->translatedFormat('j F Y'),
+            '[[data_mahasiswa]]' => $dataMahasiswa,
             '[[daftar_anggota]]' => $anggota,
+            '[[program_studi]]'  => 'S1 Contoh Program Studi',
             '[[nama_kajur]]'     => '(Nama Ketua Jurusan)',
             '[[nip_kajur]]'      => '(NIP)',
-            '[[ttd_kajur]]'      => '<br><br><em>[tanda tangan]</em><br>',
+            '[[ttd_kajur]]'      => '<br><br><br>',
         ];
 
         $isi = strtr($template->isi_template, $ganti);

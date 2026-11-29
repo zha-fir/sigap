@@ -14,7 +14,9 @@ class TemplateFieldController extends Controller
     public const PLACEHOLDER_SISTEM = [
         'nomor_surat'    => 'nomor surat (dibuat otomatis saat dikirim ke kajur)',
         'tanggal_surat'  => 'tanggal surat',
-        'daftar_anggota' => 'tabel nama dan NIM anggota kelompok',
+        'data_mahasiswa' => 'blok Nama, NIM, Program Studi mahasiswa pengaju (surat satu mahasiswa)',
+        'daftar_anggota' => 'daftar bernomor nama dan NIM seluruh anggota kelompok',
+        'program_studi'  => 'program studi mahasiswa pengaju',
         'nama_kajur'     => 'nama ketua jurusan',
         'nip_kajur'      => 'NIP ketua jurusan',
         'ttd_kajur'      => 'gambar tanda tangan (tampil setelah ditandatangani)',

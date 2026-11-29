@@ -15,7 +15,7 @@ class ProgramStudiSeeder extends Seeder
     {
         $daftar = [
             ['kode' => 'SI', 'nama' => 'Sistem Informasi'],
-            ['kode' => 'TI', 'nama' => 'Teknik Informatika'],
+            ['kode' => 'PTI', 'nama' => 'S1 Pendidikan Teknologi Informasi'],
         ];
 
         foreach ($daftar as $prodi) {
