@@ -5,10 +5,11 @@ namespace App\Services;
 use App\Models\Pejabat;
 use App\Models\Pengajuan;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 class SuratRenderer
 {
-    public function render(Pengajuan $pengajuan): string
+    public function render(Pengajuan $pengajuan, bool $untukPdf = false): string
     {
         $pengajuan->loadMissing(['templateSurat.fields', 'anggotas', 'data', 'surat.pejabat']);
 
@@ -33,7 +34,7 @@ class SuratRenderer
             '[[daftar_anggota]]' => $this->daftarAnggota($pengajuan),
             '[[nama_kajur]]'     => e($pejabat?->nama ?? '-'),
             '[[nip_kajur]]'      => e($pejabat?->nip ?? '-'),
-            '[[ttd_kajur]]'      => $this->ttd($pengajuan, $pejabat),
+            '[[ttd_kajur]]'      => $this->ttd($pengajuan, $pejabat, $untukPdf),
         ];
 
         // 3. Pakai teks hasil edit operator jika ada, kalau tidak pakai template asli
@@ -52,12 +53,21 @@ class SuratRenderer
         return '<table class="tabel-anggota"><tr><th>No</th><th>Nama</th><th>NIM</th></tr>' . $baris . '</table>';
     }
 
-    private function ttd(Pengajuan $pengajuan, ?Pejabat $pejabat): string
+    private function ttd(Pengajuan $pengajuan, ?Pejabat $pejabat, bool $untukPdf = false): string
     {
-        $sudahTtd = $pengajuan->surat?->status_ttd === 'ditandatangani';
+        $sudahTtd = in_array($pengajuan->surat?->status_ttd, ['sudah', 'ditandatangani'], true)
+            || $pengajuan->surat?->ditandatangani_at !== null;
 
         if ($sudahTtd && $pejabat?->file_ttd) {
-            return '<img src="' . e($pejabat->ttdUrl()) . '" alt="Tanda tangan" style="height:80px">';
+            $src = $pejabat->ttdUrl();
+
+            if ($untukPdf && Storage::disk('public')->exists($pejabat->file_ttd)) {
+                $mime = Storage::disk('public')->mimeType($pejabat->file_ttd) ?: 'image/png';
+                $konten = base64_encode(Storage::disk('public')->get($pejabat->file_ttd));
+                $src = 'data:' . $mime . ';base64,' . $konten;
+            }
+
+            return '<img src="' . e($src) . '" alt="Tanda tangan" style="height:80px">';
         }
 
         return '<br><br><br>';   // ruang kosong jika belum ditandatangani

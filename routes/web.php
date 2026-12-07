@@ -61,6 +61,11 @@ Route::post('/surat/{pengajuan}/tandatangani',[Kajur\SuratController::class, 'ta
 Route::post('/surat/{pengajuan}/kembalikan',[Kajur\SuratController::class, 'kembalikan']
 )->name('surat.kembalikan');
 
+    Route::get('/arsip-surat', [Kajur\ArsipSuratController::class, 'index'])
+        ->name('arsip.index');
+    Route::get('/arsip-surat/{pengajuan}', [Kajur\ArsipSuratController::class, 'show'])
+        ->name('arsip.show');
+
 });
 
 // ===== SUPER ADMIN =====
