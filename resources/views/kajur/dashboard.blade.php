@@ -26,6 +26,37 @@
         </div>
     </div>
 
+    {{-- Peringatan Surat Harus Segera Ditandatangani --}}
+    @if ($jumlahMenungguTtd > 0)
+        <div class="alert alert-warning border-0 shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4"
+             role="alert"
+             style="border-radius: 14px; border-left: 5px solid #d97706 !important; background: #fffbeb; color: #92400e;">
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-circle p-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="background: #fef3c7; color: #d97706; width: 44px; height: 44px;">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold mb-1" style="color: #78350f;">
+                        Peringatan: Terdapat {{ $jumlahMenungguTtd }} surat yang harus segera ditandatangani!
+                    </h6>
+                    <p class="small mb-0">
+                        @if ($jumlahSuratBaru > 0)
+                            <strong>{{ $jumlahSuratBaru }} surat baru</strong> belum Anda lihat. Segera periksa dan lakukan pengesahan tanda tangan.
+                        @else
+                            Segera periksa daftar surat untuk menyelesaikan proses pengesahan tanda tangan.
+                        @endif
+                    </p>
+                </div>
+            </div>
+            <a href="{{ route('kajur.surat.index') }}"
+               class="btn btn-sm fw-semibold text-white px-3 py-2"
+               style="background: #d97706; border-radius: 9px;">
+                <i class="bi bi-pen me-1"></i> Tanda Tangani Sekarang
+            </a>
+        </div>
+    @endif
+
     {{-- Welcome Card --}}
     <div class="card border-0 shadow-sm mb-4 overflow-hidden"
          style="border-radius: 16px; background: #172554;">
@@ -71,7 +102,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <p class="text-muted small mb-2">Total Pengajuan</p>
-                            <h3 class="fw-bold mb-0">—</h3>
+                            <h3 class="fw-bold mb-0">{{ $totalPengajuan }}</h3>
                         </div>
                         <div class="rounded-3 p-3"
                              style="background: #dbeafe; color: #2563eb;">
@@ -80,7 +111,7 @@
                     </div>
                     <p class="text-muted small mt-3 mb-0">
                         <i class="bi bi-info-circle me-1"></i>
-                        Data belum tersedia
+                        Seluruh pengajuan tercatat
                     </p>
                 </div>
             </div>
@@ -93,7 +124,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <p class="text-muted small mb-2">Menunggu TTD</p>
-                            <h3 class="fw-bold mb-0">—</h3>
+                            <h3 class="fw-bold mb-0">{{ $jumlahMenungguTtd }}</h3>
                         </div>
                         <div class="rounded-3 p-3"
                              style="background: #fef3c7; color: #d97706;">
@@ -101,8 +132,8 @@
                         </div>
                     </div>
                     <p class="text-muted small mt-3 mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Data belum tersedia
+                        <i class="bi bi-exclamation-circle me-1"></i>
+                        {{ $jumlahSuratBaru > 0 ? $jumlahSuratBaru . ' surat baru belum dilihat' : 'Perlu segera ditandatangani' }}
                     </p>
                 </div>
             </div>
@@ -115,7 +146,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <p class="text-muted small mb-2">Surat Disahkan</p>
-                            <h3 class="fw-bold mb-0">—</h3>
+                            <h3 class="fw-bold mb-0">{{ $jumlahDisahkan }}</h3>
                         </div>
                         <div class="rounded-3 p-3"
                              style="background: #ccfbf1; color: #0d9488;">
@@ -123,8 +154,8 @@
                         </div>
                     </div>
                     <p class="text-muted small mt-3 mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Data belum tersedia
+                        <i class="bi bi-archive me-1"></i>
+                        Tersimpan di arsip surat
                     </p>
                 </div>
             </div>
@@ -137,7 +168,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <p class="text-muted small mb-2">Surat Dikembalikan</p>
-                            <h3 class="fw-bold mb-0">—</h3>
+                            <h3 class="fw-bold mb-0">{{ $jumlahDikembalikan }}</h3>
                         </div>
                         <div class="rounded-3 p-3"
                              style="background: #fee2e2; color: #dc2626;">
@@ -146,7 +177,7 @@
                     </div>
                     <p class="text-muted small mt-3 mb-0">
                         <i class="bi bi-info-circle me-1"></i>
-                        Data belum tersedia
+                        Dikembalikan ke Operator
                     </p>
                 </div>
             </div>

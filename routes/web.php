@@ -148,6 +148,11 @@ Route::middleware(['auth', 'role:kajur'])->prefix('kajur')->name('kajur.')->grou
         [Kajur\SuratController::class, 'tandatangani']
     )->name('surat.tandatangani');
 
+    Route::get('/arsip-surat', [Kajur\ArsipSuratController::class, 'index'])
+        ->name('arsip.index');
+    Route::get('/arsip-surat/{pengajuan}', [Kajur\ArsipSuratController::class, 'show'])
+        ->name('arsip.show');
+
     Route::post(
         '/surat/{pengajuan}/kembalikan',
         [Kajur\SuratController::class, 'kembalikan']
