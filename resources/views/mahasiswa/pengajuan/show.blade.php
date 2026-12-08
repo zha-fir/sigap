@@ -4,9 +4,11 @@
 
 @section('content')
 @php
-    $kembaliUrl = request('dari') === 'dashboard'
-        ? route('mahasiswa.dashboard')
-        : route('mahasiswa.pengajuan.index');
+    $kembaliUrl = match (request('dari')) {
+        'dashboard' => route('mahasiswa.dashboard'),
+        'notifikasi' => route('mahasiswa.notifikasi.index'),
+        default => route('mahasiswa.pengajuan.index'),
+    };
 @endphp
     <style>
         .min-w-0 { min-width: 0; }
