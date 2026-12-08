@@ -31,7 +31,7 @@ class NomorSuratService
             $counter->increment('urutan_terakhir');
 
             return strtr($template->format_nomor, [
-                '{urutan}'       => str_pad($counter->urutan_terakhir, 3, '0', STR_PAD_LEFT),
+                '{urutan}'       => str_pad($counter->urutan_terakhir, 2, '0', STR_PAD_LEFT),
                 '{kode}'         => $jenis->kode,
                 '{bulan_romawi}' => self::ROMAWI[now()->month],
                 '{tahun}'        => (string) $tahun,

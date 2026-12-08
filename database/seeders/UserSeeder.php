@@ -29,11 +29,21 @@ class UserSeeder extends Seeder
 
         $kajur = User::updateOrCreate(
             ['email' => 'kajur@example.com'],
-            ['name' => 'Dr. Ketua Jurusan, M.Kom', 'password' => 'password', 'role' => RoleUser::Kajur, 'is_active' => true]
+            [
+                'name'      => 'Indhitya R. Padiku., S.Kom., M.Kom, MCE',
+                'password'  => 'password',
+                'role'      => RoleUser::Kajur,
+                'is_active' => true,
+            ]
         );
+
         Pejabat::updateOrCreate(
             ['user_id' => $kajur->id],
-            ['nama' => $kajur->name, 'nip' => '000000000000000000', 'jabatan' => 'Ketua Jurusan']
+            [
+                'nama'    => $kajur->name,
+                'nip'     => '198903162019032013',
+                'jabatan' => 'Ketua Jurusan',
+            ]
         );
 
         $mhs = User::updateOrCreate(
