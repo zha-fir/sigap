@@ -19,8 +19,14 @@ class DashboardController extends Controller
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
+            
+            $statusKartu = [
+                StatusPengajuan::Diajukan,
+                StatusPengajuan::PerluRevisi,
+                StatusPengajuan::SiapDiambil,
+            ];
 
-            $ringkasan = collect(StatusPengajuan::cases())->map(fn ($s) => [
+            $ringkasan = collect($statusKartu)->map(fn ($s) => [
             'status' => $s,
             'total' => (int) ($jumlah[$s->value] ?? 0),
         ]);
