@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Operator;
 use App\Http\Controllers\Controller;
 use App\Models\Pejabat;
 use App\Models\Pengajuan;
+use App\Models\PengajuanAnggota;
 use App\Services\NomorSuratService;
 use App\Services\PengajuanStatusService;
 use App\Services\SuratRenderer;
 use App\StatusPengajuan;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +44,7 @@ class SuratController extends Controller
             'mahasiswa.user',
             'jenisSurat',
             'templateSurat.fields',
-            'anggotas',
+            'anggotas.programStudi',
             'data',
             'surat.pejabat'
         ]);
@@ -55,12 +58,17 @@ class SuratController extends Controller
             ? $renderer->render($pengajuan)
             : null;
 
+        $isiEditor = $templateSiap
+            ? $this->renderEditorVisual($pengajuan)
+            : null;
+
         $pejabatAktif = Pejabat::where('is_active', true)->exists();
 
         return view('operator.surat.edit', compact(
             'pengajuan',
             'templateSiap',
             'isiSurat',
+            'isiEditor',
             'pejabatAktif'
         ));
     }
@@ -137,21 +145,9 @@ class SuratController extends Controller
                 ]);
             }
 
-            if (!$data->templateSurat?->is_active) {
+            if (!$data->templateSurat?->is_active || !$data->templateSurat?->isi_template) {
                 throw ValidationException::withMessages([
                     'template' => 'Template surat aktif belum tersedia.'
-                ]);
-            }
-
-            $surat = $data->surat;
-
-            if (
-                !$surat
-                || !$surat->tanggal_surat
-                || !$surat->isi_surat
-            ) {
-                throw ValidationException::withMessages([
-                    'surat' => 'Simpan tanggal dan isi surat sebelum dikirim.'
                 ]);
             }
 
@@ -160,6 +156,24 @@ class SuratController extends Controller
             if (!$pejabat) {
                 throw ValidationException::withMessages([
                     'pejabat' => 'Kajur aktif belum tersedia.'
+                ]);
+            }
+
+            $surat = $data->surat;
+
+            if (!$surat) {
+                $surat = $data->surat()->create([
+                    'tanggal_surat' => now()->toDateString(),
+                    'isi_surat' => $data->templateSurat->isi_template,
+                    'kode_verifikasi' => Str::random(40),
+                    'dibuat_oleh' => auth()->id(),
+                    'pejabat_id' => $pejabat->id,
+                    'status_ttd' => 'belum'
+                ]);
+            } elseif (!$surat->tanggal_surat || !$surat->isi_surat) {
+                $surat->update([
+                    'tanggal_surat' => $surat->tanggal_surat ?? now()->toDateString(),
+                    'isi_surat' => $surat->isi_surat ?: $data->templateSurat->isi_template
                 ]);
             }
 
@@ -284,5 +298,98 @@ class SuratController extends Controller
             'success',
             'Surat selesai diserahkan.'
         );
+    }
+
+    private function renderEditorVisual(Pengajuan $pengajuan): string
+    {
+        $surat   = $pengajuan->surat;
+        $pejabat = $surat?->pejabat ?? Pejabat::where('is_active', true)->first();
+        $tipe    = $pengajuan->templateSurat->fields->pluck('tipe', 'key');
+
+        $anggotas = $pengajuan->anggotas->sortByDesc('is_ketua')->values();
+        $ketua    = $anggotas->first();
+
+        $nilaiPlaceholder = [];
+        foreach ($pengajuan->dataArray() as $key => $nilai) {
+            if (($tipe[$key] ?? null) === 'date' && $nilai) {
+                $nilai = Carbon::parse($nilai)->translatedFormat('j F Y');
+            }
+            $nilaiPlaceholder[$key] = e($nilai);
+        }
+
+        $tanggalSurat = $surat?->tanggal_surat ?? now();
+        $sudahTtd = in_array($surat?->status_ttd, ['sudah', 'ditandatangani'], true)
+            || $surat?->ditandatangani_at !== null;
+
+        $ttdHtml = '<br><br><br>';
+        if ($sudahTtd && $pejabat?->file_ttd) {
+            $ttdHtml = '<img src="' . e($pejabat->ttdUrl()) . '" alt="Tanda tangan" style="height:80px">';
+        }
+
+        $nilaiPlaceholder += [
+            'nomor_surat'   => e($surat?->nomor_surat ?? '(nomor dibuat otomatis)'),
+            'tanggal_surat' => $tanggalSurat->translatedFormat('j F Y'),
+            'program_studi' => e($ketua?->programStudi?->nama ?? '-'),
+            'nama_kajur'    => e($pejabat?->nama ?? '-'),
+            'nip_kajur'     => e($pejabat?->nip ?? '-'),
+            'ttd_kajur'     => $ttdHtml,
+        ];
+
+        $blokHtml = [
+            'data_mahasiswa' => $this->renderDataMahasiswa($ketua),
+            'daftar_anggota' => $this->renderDaftarAnggota($anggotas),
+        ];
+
+        $isi = $surat?->isi_surat ?: $pengajuan->templateSurat->isi_template;
+
+        return preg_replace_callback('/\[\[([a-zA-Z0-9_]+)\]\]/', function (array $cocok) use ($nilaiPlaceholder, $blokHtml) {
+            $key   = $cocok[1];
+            $token = e($cocok[0]);
+
+            if (isset($blokHtml[$key])) {
+                return '<div class="sigap-locked-block" contenteditable="false" data-placeholder="' . $token . '" title="Data otomatis dari sistem/mahasiswa">'
+                    . $blokHtml[$key]
+                    . '</div>';
+            }
+
+            $tampil = $nilaiPlaceholder[$key] ?? $token;
+
+            return '<span class="sigap-locked-placeholder" contenteditable="false" data-placeholder="' . $token . '" title="Data otomatis dari sistem/mahasiswa">'
+                . $tampil
+                . '</span>';
+        }, $isi) ?? $isi;
+    }
+
+    private function renderDataMahasiswa(?PengajuanAnggota $anggota): string
+    {
+        if (! $anggota) {
+            return '';
+        }
+
+        $baris = [
+            'Nama'          => $anggota->nama,
+            'NIM'           => $anggota->nim,
+            'Program Studi' => $anggota->programStudi?->nama ?? '-',
+        ];
+
+        $html = '<table style="border-collapse:collapse;">';
+        foreach ($baris as $label => $nilai) {
+            $html .= '<tr><td style="width:150px;padding:1px 0;">' . $label . '</td>'
+                   . '<td style="padding:1px 0;">: ' . e($nilai) . '</td></tr>';
+        }
+
+        return $html . '</table>';
+    }
+
+    private function renderDaftarAnggota(Collection $anggotas): string
+    {
+        $html = '<table style="border-collapse:collapse;margin-left:30px;">';
+        foreach ($anggotas as $i => $anggota) {
+            $html .= '<tr><td style="width:30px;vertical-align:top;">' . ($i + 1) . '.</td>'
+                   . '<td style="width:60%;padding:1px 0;">' . e($anggota->nama) . '</td>'
+                   . '<td style="padding:1px 0;">NIM. ' . e($anggota->nim) . '</td></tr>';
+        }
+
+        return $html . '</table>';
     }
 }

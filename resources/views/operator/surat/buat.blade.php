@@ -3,81 +3,98 @@
 @section('title', 'Buat Surat')
 
 @section('content')
-<div class="container-fluid">
-    <div class="mb-3">
-        <h4 class="fw-bold mb-1">Buat Surat</h4>
-        <p class="text-muted small mb-0">
-            Pilih pengajuan yang sudah diterima Operator.
-        </p>
-    </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white py-3">
-            <h6 class="fw-semibold mb-0">
-                Pengajuan Sedang Diproses
-            </h6>
-        </div>
-
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Kode Tiket</th>
-                            <th>Nama Pengaju</th>
-                            <th>Jenis Surat</th>
-                            <th>Template</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @forelse($pengajuans as $item)
-                            <tr>
-                                <td>{{ $item->kode_tiket }}</td>
-
-                                <td>
-                                    {{ $item->mahasiswa?->user?->name ?? '-' }}
-                                </td>
-
-                                <td>
-                                    {{ $item->jenisSurat?->nama ?? '-' }}
-                                </td>
-
-                                <td>
-                                    @if($item->templateSurat?->is_active)
-                                        <span class="badge bg-success">
-                                            Tersedia
-                                        </span>
-                                    @else
-                                        <span class="badge bg-secondary">
-                                            Menunggu Admin
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <td>
-                                    <a href="{{ route('operator.pengajuan.surat.edit', $item->id) }}"
-                                       class="btn btn-outline-primary btn-sm">
-                                        Buka
-                                    </a>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
-                                    Belum ada pengajuan berstatus Diproses.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="mt-3">
-                {{ $pengajuans->links('pagination::bootstrap-5') }}
-            </div>
-        </div>
-    </div>
+<div class="mb-3">
+    <h1 class="h4 mb-1">Buat Surat</h1>
+    <p class="text-muted small mb-0">
+        Pengajuan yang sudah diterima Operator
+    </p>
 </div>
+
+@if(isset($pengajuans))
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>No</th>
+                        <th>Kode Tiket</th>
+                        <th>Mahasiswa</th>
+                        <th>Jenis Surat</th>
+                        <th>Template</th>
+                        <th class="text-end">Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @forelse($pengajuans as $item)
+                        <tr>
+                            <td>
+                                {{ $pengajuans->firstItem() + $loop->index }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                {{ $item->kode_tiket }}
+                            </td>
+
+                            <td>
+                                {{ $item->mahasiswa?->user?->name ?? '-' }}
+                            </td>
+
+                            <td>
+                                {{ $item->jenisSurat?->nama ?? '-' }}
+                            </td>
+
+                            <td>
+                                @if($item->templateSurat?->is_active)
+                                    <span class="badge text-bg-success">
+                                        Tersedia
+                                    </span>
+                                @else
+                                    <span class="badge text-bg-secondary">
+                                        Belum Tersedia
+                                    </span>
+                                @endif
+                            </td>
+
+                            <td class="text-end">
+                                @if(Route::has('operator.pengajuan.surat.edit'))
+                                    <a href="{{ route('operator.pengajuan.surat.edit', $item->id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Buat Surat
+                                    </a>
+                                @else
+                                    <span class="text-muted small">
+                                        Belum tersedia
+                                    </span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6"
+                                class="text-center text-muted py-4">
+                                Belum ada pengajuan yang dapat dibuatkan surat.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        {{ $pengajuans->links('pagination::bootstrap-5') }}
+    </div>
+
+@else
+
+    <div class="alert alert-info">
+        Fitur pembuatan surat sedang disiapkan dan menunggu
+        integrasi template surat dari Admin.
+    </div>
+
+@endif
+
 @endsection

@@ -1,140 +1,132 @@
 @extends('layouts.app')
+
 @section('title', 'Dashboard Operator')
+
 @section('content')
 
-<div class="container-fluid">
+<div class="mb-3">
+    <h1 class="h4 mb-1">Dashboard Operator</h1>
+    <p class="text-muted small mb-0">
+        Ringkasan pekerjaan layanan surat jurusan
+    </p>
+</div>
 
-    <div class="mb-3">
-        <h4 class="fw-bold mb-1">Dashboard Operator</h4>
-        <p class="text-muted small mb-0">
-            Ringkasan layanan pengajuan surat jurusan
-        </p>
-    </div>
+<div class="row g-3 mb-4">
 
-    <div class="row g-3 mb-4">
+    @foreach($statistik as $item)
+        <div class="col-6 col-xl-3">
 
-        @foreach($statistik as $item)
-            <div class="col-6 col-xl-3">
+            <a href="{{ $item['url'] }}"
+               class="text-decoration-none text-body">
 
-                <div class="card border-0 shadow-sm h-100">
-
+                <div class="card h-100 border-0 shadow-sm">
                     <div class="card-body p-3">
 
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-
-                            <span class="text-muted small">
+                        <div class="d-flex align-items-start justify-content-between gap-2">
+                            <span class="small text-muted">
                                 {{ $item['nama'] }}
                             </span>
 
-                            <i class="bi bi-{{ $item['ikon'] }} fs-6 text-secondary"></i>
-
+                            <i class="bi bi-{{ $item['ikon'] }} text-{{ $item['warna'] }}"></i>
                         </div>
 
-                        <h5 class="fw-bold mt-3 mb-0">
+                        <h4 class="mt-2 mb-0 fw-semibold">
                             {{ $item['jumlah'] }}
-                        </h5>
+                        </h4>
 
                     </div>
-
                 </div>
 
-            </div>
-        @endforeach
-
-    </div>
-
-    <div class="card border-0 shadow-sm">
-
-        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-
-            <h6 class="fw-bold mb-0">
-                Antrean Pengajuan
-            </h6>
-
-            <a href="{{ route('operator.pengajuan.index') }}"
-               class="btn btn-outline-primary btn-sm">
-                Lihat Semua
             </a>
 
         </div>
+    @endforeach
 
-        <div class="card-body p-3">
+</div>
 
-            <div class="table-responsive">
+<div class="card">
 
-                <table class="table table-hover table-sm align-middle mb-0">
+    <div class="card-header bg-white fw-semibold">
+        Pekerjaan yang Perlu Ditindaklanjuti
+    </div>
 
-                    <thead class="table-light">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
 
-                        <tr>
-                            <th>No</th>
-                            <th>Kode Tiket</th>
-                            <th>Nama Mahasiswa</th>
-                            <th>Lokasi</th>
-                            <th>Tanggal</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
+            <thead class="table-light">
+                <tr>
+                    <th>Kode Tiket</th>
+                    <th>Mahasiswa</th>
+                    <th>Jenis Surat</th>
+                    <th>Status</th>
+                    <th>Langkah Berikutnya</th>
+                </tr>
+            </thead>
 
-                    </thead>
+            <tbody>
 
-                    <tbody>
+                @forelse($prioritas as $item)
 
-                        @forelse($prioritas as $item)
+                    @php
+                        $aksi = match ($item->status) {
+                            \App\StatusPengajuan::Diajukan =>
+                                ['Periksa Pengajuan', route('operator.pengajuan.show', $item->id)],
 
-                            <tr>
+                            \App\StatusPengajuan::Diproses =>
+                                ['Buat Surat', route('operator.pengajuan.surat.edit', $item->id)],
 
-                                <td>
-                                    {{ $loop->iteration }}
-                                </td>
+                            \App\StatusPengajuan::Ditandatangani =>
+                                ['Periksa TTD', route('operator.surat.pratinjau', $item->id)],
 
-                                <td class="text-nowrap">
-                                    {{ $item->kode_tiket }}
-                                </td>
+                            \App\StatusPengajuan::SiapDiambil =>
+                                ['Konfirmasi Penerimaan', route('operator.surat.pratinjau', $item->id)],
 
-                                <td>
-                                    {{ $item->mahasiswa?->user?->name ?? '-' }}
-                                </td>
+                            default =>
+                                ['Detail', route('operator.pengajuan.show', $item->id)]
+                        };
+                    @endphp
 
-                                <td>
-                                    {{ $item->data->firstWhere('key', 'nama_lokasi')?->value ?? '-' }}
-                                </td>
+                    <tr>
 
-                                <td class="text-nowrap">
-                                    {{ $item->diajukan_at?->format('d-m-Y') ?? '-' }}
-                                </td>
+                        <td class="text-nowrap">
+                            {{ $item->kode_tiket }}
+                        </td>
 
-                                <td>
-                                    <x-status-badge :status="$item->status" />
-                                </td>
+                        <td>
+                            {{ $item->mahasiswa?->user?->name ?? '-' }}
+                        </td>
 
-                                <td>
-                                    <a href="{{ route('operator.pengajuan.show', $item->id) }}"
-                                       class="btn btn-outline-primary btn-sm">
-                                        Detail
-                                    </a>
-                                </td>
+                        <td>
+                            {{ $item->jenisSurat?->nama ?? '-' }}
+                        </td>
 
-                            </tr>
+                        <td>
+                            <x-status-badge :status="$item->status" />
+                        </td>
 
-                        @empty
+                        <td>
+                            <a href="{{ $aksi[1] }}"
+                               class="btn btn-outline-primary btn-sm">
+                                {{ $aksi[0] }}
+                            </a>
+                        </td>
 
-                            <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
-                                    Tidak ada pengajuan dalam antrean.
-                                </td>
-                            </tr>
+                    </tr>
 
-                        @endforelse
+                @empty
 
-                    </tbody>
+                    <tr>
+                        <td colspan="5"
+                            class="text-muted text-center py-4">
+                            Tidak ada pekerjaan yang membutuhkan tindakan saat ini.
+                        </td>
+                    </tr>
 
-                </table>
+                @endforelse
 
-            </div>
+            </tbody>
 
-        </div>
-
+        </table>
     </div>
 
 </div>

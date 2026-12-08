@@ -1,161 +1,117 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Surat')
+@section('title', 'Pemeriksaan Surat')
 
 @section('content')
 
-<div class="container-fluid">
+<div class="mb-3">
+    <h1 class="h4 mb-1">Pemeriksaan Surat</h1>
+    <p class="text-muted small mb-0">
+        Periksa surat hasil tanda tangan Kajur sebelum diteruskan kepada mahasiswa.
+    </p>
+</div>
 
-    <div class="mb-3">
-        <h4 class="fw-bold mb-1">Daftar Surat</h4>
-        <p class="text-muted small mb-0">
-            Surat yang sudah ditandatangani oleh Ketua Jurusan
-        </p>
-    </div>
+<div class="d-flex flex-wrap gap-2 mb-3">
 
-    @if(session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
+    <a href="{{ route('operator.surat.index') }}"
+       class="btn btn-sm {{ request('status') ? 'btn-outline-secondary' : 'btn-primary' }}">
+        Semua
+    </a>
 
-    @if($errors->any())
-        <div class="alert alert-danger">
-            {{ $errors->first() }}
-        </div>
-    @endif
+    <a href="{{ route('operator.surat.index', ['status' => \App\StatusPengajuan::Ditandatangani->value]) }}"
+       class="btn btn-sm {{ request('status') === \App\StatusPengajuan::Ditandatangani->value ? 'btn-primary' : 'btn-outline-secondary' }}">
+        Perlu Diperiksa
+    </a>
 
-    <div class="card border-0 shadow-sm">
-
-        <div class="card-body p-3">
-
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle mb-0">
-
-                    <thead class="table-light">
-                        <tr>
-                            <th>No</th>
-                            <th>Nomor Surat</th>
-                            <th>Nama Mahasiswa</th>
-                            <th>Jenis Surat</th>
-                            <th>Tanggal TTD</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @forelse($pengajuans as $item)
-
-                            <tr>
-                                <td>
-                                    {{ $pengajuans->firstItem() + $loop->index }}
-                                </td>
-
-                                <td>
-                                    {{ $item->surat?->nomor_surat ?? '-' }}
-                                </td>
-
-                                <td>
-                                    {{ $item->mahasiswa?->user?->name ?? '-' }}
-                                </td>
-
-                                <td>
-                                    {{ $item->jenisSurat?->nama ?? '-' }}
-                                </td>
-
-                                <td>
-                                    {{ $item->surat?->ditandatangani_at?->format('d-m-Y') ?? '-' }}
-                                </td>
-
-                                <td>
-                                    <x-status-badge :status="$item->status" />
-                                </td>
-
-                                <td>
-                                    <div class="d-flex flex-wrap gap-2">
-
-                                        @if($item->surat?->status_ttd === 'ditandatangani')
-
-                                            <a href="{{ route('operator.surat.cetak', $item->id) }}"
-                                               class="btn btn-outline-primary btn-sm">
-                                                Cetak
-                                            </a>
-
-                                        @else
-
-                                            <span class="text-muted small">
-                                                Cetak menunggu sinkronisasi TTD
-                                            </span>
-
-                                        @endif
-
-                                        @if($item->status === \App\StatusPengajuan::Ditandatangani)
-
-                                            <form method="POST"
-                                                  action="{{ route('operator.surat.siap-diambil', $item->id) }}">
-
-                                                @csrf
-
-                                                <button type="submit"
-                                                        class="btn btn-success btn-sm">
-                                                    Siap Diambil
-                                                </button>
-
-                                            </form>
-
-                                        @elseif($item->status === \App\StatusPengajuan::SiapDiambil)
-
-                                            <form method="POST"
-                                                  action="{{ route('operator.surat.selesai', $item->id) }}"
-                                                  onsubmit="return confirm('Surat sudah diterima oleh mahasiswa?')">
-
-                                                @csrf
-
-                                                <button type="submit"
-                                                        class="btn btn-primary btn-sm">
-                                                    Selesai
-                                                </button>
-
-                                            </form>
-
-                                        @endif
-
-                                    </div>
-                                </td>
-                            </tr>
-
-                        @empty
-
-                            <tr>
-                                <td colspan="7"
-                                    class="text-center text-muted py-4">
-                                    Belum ada surat yang ditandatangani oleh Kajur.
-                                </td>
-                            </tr>
-
-                        @endforelse
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-        @if($pengajuans->hasPages())
-
-            <div class="card-footer bg-white">
-                {{ $pengajuans->links('pagination::bootstrap-5') }}
-            </div>
-
-        @endif
-
-    </div>
+    <a href="{{ route('operator.surat.index', ['status' => \App\StatusPengajuan::SiapDiambil->value]) }}"
+       class="btn btn-sm {{ request('status') === \App\StatusPengajuan::SiapDiambil->value ? 'btn-primary' : 'btn-outline-secondary' }}">
+        Sudah Diteruskan
+    </a>
 
 </div>
+
+<div class="card">
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-light">
+                <tr>
+                    <th>No</th>
+                    <th>Nomor Surat</th>
+                    <th>Mahasiswa</th>
+                    <th>Jenis Surat</th>
+                    <th>Tanggal TTD</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @forelse($pengajuans as $item)
+
+                    <tr>
+
+                        <td>
+                            {{ $pengajuans->firstItem() + $loop->index }}
+                        </td>
+
+                        <td>
+                            {{ $item->surat?->nomor_surat ?? '-' }}
+                        </td>
+
+                        <td>
+                            {{ $item->mahasiswa?->user?->name ?? '-' }}
+                        </td>
+
+                        <td>
+                            {{ $item->jenisSurat?->nama ?? '-' }}
+                        </td>
+
+                        <td class="text-nowrap">
+                            {{ $item->surat?->ditandatangani_at?->format('d-m-Y') ?? '-' }}
+                        </td>
+
+                        <td>
+                            @if($item->status === \App\StatusPengajuan::SiapDiambil)
+                                <span class="badge text-bg-success">
+                                    Tersedia untuk Mahasiswa
+                                </span>
+                            @else
+                                <x-status-badge :status="$item->status" />
+                            @endif
+                        </td>
+
+                        <td class="text-end">
+                            <a href="{{ route('operator.surat.pratinjau', $item->id) }}"
+                               class="btn btn-sm btn-outline-primary">
+                                Periksa Surat
+                            </a>
+                        </td>
+
+                    </tr>
+
+                @empty
+
+                    <tr>
+                        <td colspan="7" class="text-muted text-center py-4">
+                            Tidak ada surat pada kategori ini.
+                        </td>
+                    </tr>
+
+                @endforelse
+
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+@if($pengajuans->hasPages())
+    <div class="mt-3">
+        {{ $pengajuans->links('pagination::bootstrap-5') }}
+    </div>
+@endif
 
 @endsection
