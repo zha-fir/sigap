@@ -67,6 +67,7 @@
         }
         .tabel-anggota th {
             background-color: #f8fafc;
+        }
         html, body { height: 100%; }
         body { overflow: hidden; }   /* halaman tidak ikut scroll */
 
