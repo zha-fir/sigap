@@ -13,7 +13,7 @@ class JenisSuratSeeder extends Seeder
         $jenis = JenisSurat::updateOrCreate(
             ['kode' => 'PPD'],
             [
-                'nama'      => 'Permohonan Penelitian dan Pengambilan Data',
+                'nama' => 'Permohonan Penelitian dan Pengambilan Data',
                 'deskripsi' => 'Surat permohonan izin observasi, pengambilan data, dan penelitian.',
                 'is_active' => true,
             ]
@@ -21,29 +21,29 @@ class JenisSuratSeeder extends Seeder
 
         $daftar = [
             [
-                'nama'         => 'Permohonan Observasi Awal (satu mahasiswa)',
-                'berkas'       => 'observasi_awal',
+                'nama' => 'Permohonan Observasi Awal (satu mahasiswa)',
+                'berkas' => 'observasi_awal',
                 'format_nomor' => 'B/{urutan}/UN47.B5.5/PT.01.04/{tahun}',
-                'fields'       => [
+                'fields' => [
                     ['key' => 'kepada',            'label' => 'Ditujukan kepada (Yth.)', 'tipe' => 'text'],
                     ['key' => 'lokasi_penelitian', 'label' => 'Lokasi penelitian',       'tipe' => 'text'],
                     ['key' => 'tujuan_surat',      'label' => 'Tujuan surat',            'tipe' => 'text'],
                 ],
             ],
             [
-                'nama'         => 'Permohonan Pengambilan Data Tugas MK (kelompok)',
-                'berkas'       => 'pengambilan_data_mk',
+                'nama' => 'Permohonan Pengambilan Data Tugas MK (kelompok)',
+                'berkas' => 'pengambilan_data_mk',
                 'format_nomor' => 'B/{urutan}/UN47.B5.5/PK.01.06/{tahun}',
-                'fields'       => [
+                'fields' => [
                     ['key' => 'mata_kuliah',             'label' => 'Mata kuliah',             'tipe' => 'text'],
                     ['key' => 'lokasi_pengambilan_data', 'label' => 'Lokasi pengambilan data', 'tipe' => 'text'],
                 ],
             ],
             [
-                'nama'         => 'Permohonan Surat Tugas Penelitian (satu mahasiswa)',
-                'berkas'       => 'surat_tugas_penelitian',
+                'nama' => 'Permohonan Surat Tugas Penelitian (satu mahasiswa)',
+                'berkas' => 'surat_tugas_penelitian',
                 'format_nomor' => 'B/{urutan}/UN47.B5.5/PT.01.05/{tahun}',
-                'fields'       => [
+                'fields' => [
                     ['key' => 'judul_penelitian', 'label' => 'Judul skripsi / penelitian', 'tipe' => 'textarea'],
                 ],
             ],
@@ -55,7 +55,7 @@ class JenisSuratSeeder extends Seeder
                 [
                     'isi_template' => $this->muat($item['berkas']),
                     'format_nomor' => $item['format_nomor'],
-                    'is_active'    => true,
+                    'is_active' => true,
                 ]
             );
 
@@ -65,6 +65,7 @@ class JenisSuratSeeder extends Seeder
                     $field + ['is_required' => true, 'urutan' => $i + 1]
                 );
             }
+        }
 
         $this->seedJenisSuratArsip();
     }
@@ -170,7 +171,6 @@ class JenisSuratSeeder extends Seeder
                     $field + ['is_required' => true, 'urutan' => $i + 1]
                 );
             }
-        }
         }
     }
 
