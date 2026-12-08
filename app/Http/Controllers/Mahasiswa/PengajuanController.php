@@ -219,7 +219,11 @@ class PengajuanController extends Controller
                 default => ['string', 'max:255'],
             };
 
-            $aturan["isian.{$f->key}"] = array_merge($dasar, $jenis);
+            if ($f->key === 'tanggal_selesai' && $template->fields->contains('key', 'tanggal_mulai')) {
+                $jenis[] = 'after_or_equal:isian.tanggal_mulai';
+            }
+
+$aturan["isian.{$f->key}"] = array_merge($dasar, $jenis);
         }
 
         return $aturan;
@@ -233,6 +237,7 @@ class PengajuanController extends Controller
             'array' => ':attribute tidak valid.',
             'date' => ':attribute harus berupa tanggal yang valid.',
             'in' => ':attribute tidak valid.',
+            'after_or_equal' => ':attribute tidak boleh sebelum tanggal mulai.',
             'exists' => ':attribute tidak valid.',
             'file' => ':attribute harus berupa file.',
             'uploaded' => ':attribute gagal diunggah (ukuran terlalu besar).',

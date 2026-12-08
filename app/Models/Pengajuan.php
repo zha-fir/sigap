@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Notifikasi;
+use App\StatusPengajuan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,5 +40,29 @@ class Pengajuan extends Model
     public function dataArray(): array
     {
         return $this->data->pluck('value', 'key')->all();
+    }
+
+    public function notifikasis(): HasMany
+    {
+        return $this->hasMany(Notifikasi::class);
+    }
+
+    public function scopeSudahDitandatangani(Builder $query): Builder
+    {
+        return $query->where('status', StatusPengajuan::Ditandatangani)
+            ->whereHas('surat', function (Builder $q) {
+                $q->whereIn('status_ttd', ['sudah', 'ditandatangani'])
+                    ->orWhereNotNull('ditandatangani_at');
+            });
+    }
+
+    public function isSudahDitandatangani(): bool
+    {
+        if ($this->status !== StatusPengajuan::Ditandatangani || ! $this->surat) {
+            return false;
+        }
+
+        return in_array($this->surat->status_ttd, ['sudah', 'ditandatangani'], true)
+            || $this->surat->ditandatangani_at !== null;
     }
 }

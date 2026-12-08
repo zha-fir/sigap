@@ -10,6 +10,7 @@ use App\Services\PengajuanStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use App\Models\Notifikasi;
 
 class SuratController extends Controller
 {
@@ -18,31 +19,50 @@ class SuratController extends Controller
     {
         $cari = $request->query('cari');
 
+        $baseQuery = Pengajuan::where('status', StatusPengajuan::MenungguTtd);
+
+        $jumlahBelumDilihat = (clone $baseQuery)
+            ->whereHas('notifikasis', function ($query) {
+                $query->where('user_id', auth()->id())
+                    ->whereNull('read_at');
+            })
+            ->count();
+
         $pengajuans = Pengajuan::with([
             'mahasiswa.user',
             'jenisSurat',
             'surat',
+            'notifikasis' => function ($query) {
+                $query->where('user_id', auth()->id())
+                    ->whereNull('read_at');
+            },
         ])
-        ->where('status', StatusPengajuan::MenungguTtd)
-        ->when($cari, function ($query) use ($cari) {
-            $query->where(function ($q) use ($cari) {
-                $q->where('kode_tiket', 'like', "%{$cari}%")
-                    ->orWhereHas('mahasiswa', function ($m) use ($cari) {
-                        $m->where('nim', 'like', "%{$cari}%")
-                            ->orWhereHas('user', function ($u) use ($cari) {
-                                $u->where('name', 'like', "%{$cari}%");
-                            });
-                    })
-                    ->orWhereHas('jenisSurat', function ($j) use ($cari) {
-                        $j->where('nama', 'like', "%{$cari}%");
-                    });
-            });
-        })
-        ->latest('diajukan_at')
-        ->paginate(10)
-        ->withQueryString();
+            ->where('status', StatusPengajuan::MenungguTtd)
+            ->when($cari, function ($query) use ($cari) {
+                $query->where(function ($q) use ($cari) {
+                    $q->where('kode_tiket', 'like', "%{$cari}%")
+                        ->orWhereHas('mahasiswa', function ($m) use ($cari) {
+                            $m->where('nim', 'like', "%{$cari}%")
+                                ->orWhereHas('user', function ($u) use ($cari) {
+                                    $u->where('name', 'like', "%{$cari}%");
+                                });
+                        })
+                        ->orWhereHas('jenisSurat', function ($j) use ($cari) {
+                            $j->where('nama', 'like', "%{$cari}%");
+                        });
+                });
+            })
+            ->orderByDesc(
+                Notifikasi::selectRaw('COUNT(*)')
+                    ->whereColumn('notifikasis.pengajuan_id', 'pengajuans.id')
+                    ->where('user_id', auth()->id())
+                    ->whereNull('read_at')
+            )
+            ->latest('diajukan_at')
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('kajur.surat.index', compact('pengajuans', 'cari'));
+        return view('kajur.surat.index', compact('pengajuans', 'cari', 'jumlahBelumDilihat'));
     }
 
     // 2. Menampilkan detail surat
@@ -51,7 +71,16 @@ class SuratController extends Controller
         abort_unless(
             $pengajuan->status === StatusPengajuan::MenungguTtd,
             404
+
+            
         );
+
+        Notifikasi::where('user_id', auth()->id())
+            ->where('pengajuan_id', $pengajuan->id)
+            ->whereNull('read_at')
+            ->update([
+                'read_at' => now(),
+            ]);
 
         $pengajuan->load([
             'mahasiswa.user',

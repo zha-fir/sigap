@@ -30,7 +30,7 @@
 
     <div class="card">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 small">
                 <thead class="table-light">
                     <tr>
                         <th>Kode Tiket</th>
@@ -51,7 +51,7 @@
                             <td><x-status-badge :status="$p->status" /></td>
                             <td class="text-end">
                                 <a href="{{ route('mahasiswa.pengajuan.show', $p) }}"
-                                   class="btn btn-sm btn-outline-primary">Detail</a>
+                                   class="btn btn-sm btn-outline-primary py-0 px-2">Detail</a>
                             </td>
                         </tr>
                     @empty

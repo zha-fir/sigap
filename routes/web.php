@@ -41,6 +41,7 @@ Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasi
     Route::get('/pengajuan/{pengajuan}/edit', [Mahasiswa\PengajuanController::class, 'edit'])->name('pengajuan.edit');
     Route::put('/pengajuan/{pengajuan}', [Mahasiswa\PengajuanController::class, 'update'])->name('pengajuan.update');
     Route::get('/notifikasi', [Mahasiswa\NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('/surat/{pengajuan}/cetak', [Mahasiswa\SuratController::class, 'cetak'])->name('surat.cetak');
 });
 
 
@@ -147,6 +148,11 @@ Route::middleware(['auth', 'role:kajur'])->prefix('kajur')->name('kajur.')->grou
         '/surat/{pengajuan}/tandatangani',
         [Kajur\SuratController::class, 'tandatangani']
     )->name('surat.tandatangani');
+
+    Route::get('/arsip-surat', [Kajur\ArsipSuratController::class, 'index'])
+        ->name('arsip.index');
+    Route::get('/arsip-surat/{pengajuan}', [Kajur\ArsipSuratController::class, 'show'])
+        ->name('arsip.show');
 
     Route::post(
         '/surat/{pengajuan}/kembalikan',
