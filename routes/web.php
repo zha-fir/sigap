@@ -40,6 +40,7 @@ Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasi
     Route::get('/pengajuan/{pengajuan}', [Mahasiswa\PengajuanController::class, 'show'])->name('pengajuan.show');
     Route::get('/pengajuan/{pengajuan}/edit', [Mahasiswa\PengajuanController::class, 'edit'])->name('pengajuan.edit');
     Route::put('/pengajuan/{pengajuan}', [Mahasiswa\PengajuanController::class, 'update'])->name('pengajuan.update');
+    Route::get('/notifikasi', [Mahasiswa\NotifikasiController::class, 'index'])->name('notifikasi.index');
 });
 
 
