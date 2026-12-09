@@ -12,75 +12,77 @@ class DashboardController extends Controller
     {
         $statistik = [
             [
-                'nama' => 'Menunggu Verifikasi',
+                'nama' => 'Perlu Verifikasi',
                 'jumlah' => Pengajuan::where(
                     'status',
                     StatusPengajuan::Diajukan->value
                 )->count(),
                 'ikon' => 'inbox',
-                'warna' => 'primary'
+                'warna' => 'primary',
+                'url' => route('operator.pengajuan.index', [
+                    'status' => StatusPengajuan::Diajukan->value
+                ])
             ],
             [
-                'nama' => 'Sedang Diproses',
+                'nama' => 'Buat / Perbaiki Surat',
                 'jumlah' => Pengajuan::where(
                     'status',
                     StatusPengajuan::Diproses->value
                 )->count(),
-                'ikon' => 'hourglass-split',
-                'warna' => 'info'
+                'ikon' => 'file-earmark-text',
+                'warna' => 'info',
+                'url' => route('operator.surat.buat')
             ],
             [
-                'nama' => 'Menunggu TTD',
+                'nama' => 'Menunggu Kajur',
                 'jumlah' => Pengajuan::where(
                     'status',
                     StatusPengajuan::MenungguTtd->value
                 )->count(),
-                'ikon' => 'pen',
-                'warna' => 'warning'
+                'ikon' => 'clock',
+                'warna' => 'warning',
+                'url' => route('operator.pengajuan.index', [
+                    'status' => StatusPengajuan::MenungguTtd->value
+                ])
             ],
             [
-                'nama' => 'Selesai Bulan Ini',
+                'nama' => 'Periksa Hasil TTD',
                 'jumlah' => Pengajuan::where(
                     'status',
-                    StatusPengajuan::Selesai->value
-                )->whereHas('riwayats', function ($query) {
-                    $query->where(
-                        'status_ke',
-                        StatusPengajuan::Selesai->value
-                    )->whereBetween('created_at', [
-                        now()->startOfMonth(),
-                        now()->endOfMonth()
-                    ]);
-                })->count(),
-                'ikon' => 'check-circle',
-                'warna' => 'success'
+                    StatusPengajuan::Ditandatangani->value
+                )->count(),
+                'ikon' => 'file-check',
+                'warna' => 'success',
+                'url' => route('operator.surat.index', [
+                    'status' => StatusPengajuan::Ditandatangani->value
+                ])
             ]
         ];
 
-        $pengajuanTerakhir = Pengajuan::with('mahasiswa.user')
-            ->where('status', '!=', StatusPengajuan::Draft->value)
-            ->latest('diajukan_at')
-            ->latest('id')
-            ->first();
-
         $prioritas = Pengajuan::with([
             'mahasiswa.user',
-            'jenisSurat',
-            'data'
+            'jenisSurat'
         ])
             ->whereIn('status', [
                 StatusPengajuan::Diajukan->value,
                 StatusPengajuan::Diproses->value,
-                StatusPengajuan::PerluRevisi->value
+                StatusPengajuan::Ditandatangani->value,
+                StatusPengajuan::SiapDiambil->value
             ])
-            ->orderBy('diajukan_at')
+            ->orderByRaw("
+                CASE status
+                    WHEN 'diajukan' THEN 1
+                    WHEN 'ditandatangani' THEN 2
+                    WHEN 'diproses' THEN 3
+                    ELSE 4
+                END
+            ")
             ->orderBy('id')
             ->limit(8)
             ->get();
 
         return view('operator.dashboard', compact(
             'statistik',
-            'pengajuanTerakhir',
             'prioritas'
         ));
     }

@@ -51,114 +51,75 @@ Route::middleware(['auth', 'role:operator'])
     ->name('operator.')
     ->group(function () {
 
-        Route::get(
-            '/dashboard',
+        Route::get('/dashboard',
             [Operator\DashboardController::class, 'index']
         )->name('dashboard');
 
-        Route::get(
-            '/pengajuan',
+        Route::get('/pengajuan',
             [Operator\PengajuanController::class, 'index']
         )->name('pengajuan.index');
 
-        Route::get(
-            '/verifikasi',
-            [Operator\VerifikasiController::class, 'index']
-        )->name('verifikasi.index');
+        Route::get('/verifikasi', function () {
+            return redirect()->route('operator.pengajuan.index');
+        })->name('verifikasi.index');
 
-        Route::get(
-            '/pengajuan/{pengajuan}',
+        Route::get('/pengajuan/{pengajuan}',
             [Operator\VerifikasiController::class, 'show']
         )->name('pengajuan.show');
 
-        Route::post(
-            '/pengajuan/{pengajuan}/terima',
+        Route::post('/pengajuan/{pengajuan}/terima',
             [Operator\VerifikasiController::class, 'terima']
         )->name('pengajuan.terima');
 
-        Route::post(
-            '/pengajuan/{pengajuan}/revisi',
+        Route::post('/pengajuan/{pengajuan}/revisi',
             [Operator\VerifikasiController::class, 'revisi']
         )->name('pengajuan.revisi');
 
-        Route::post(
-            '/pengajuan/{pengajuan}/tolak',
+        Route::post('/pengajuan/{pengajuan}/tolak',
             [Operator\VerifikasiController::class, 'tolak']
         )->name('pengajuan.tolak');
 
-        Route::get(
-            '/lampiran/{lampiran}/unduh',
+        Route::get('/lampiran/{lampiran}/unduh',
             [Operator\VerifikasiController::class, 'unduhLampiran']
         )->name('lampiran.unduh');
 
-        Route::get(
-            '/buat-surat',
+        Route::get('/buat-surat',
             [Operator\SuratController::class, 'buat']
         )->name('surat.buat');
 
-        Route::get(
-            '/pengajuan/{pengajuan}/surat',
+        Route::get('/pengajuan/{pengajuan}/surat',
             [Operator\SuratController::class, 'edit']
         )->name('pengajuan.surat.edit');
 
-        Route::post(
-            '/pengajuan/{pengajuan}/surat',
+        Route::post('/pengajuan/{pengajuan}/surat',
             [Operator\SuratController::class, 'simpan']
         )->name('pengajuan.surat.simpan');
 
-        Route::post(
-            '/pengajuan/{pengajuan}/surat/kirim',
+        Route::post('/pengajuan/{pengajuan}/surat/kirim',
             [Operator\SuratController::class, 'kirim']
         )->name('pengajuan.surat.kirim');
 
-        Route::get(
-            '/surat',
-            [Operator\SuratController::class, 'index']
+        Route::get('/surat',
+            [Operator\TindakLanjutSuratController::class, 'index']
         )->name('surat.index');
 
-        Route::get(
-            '/surat/{pengajuan}/cetak',
-            [Operator\SuratController::class, 'cetak']
-        )->name('surat.cetak');
+        Route::get('/surat/{pengajuan}/pratinjau',
+            [Operator\TindakLanjutSuratController::class, 'show']
+        )->name('surat.pratinjau');
 
-        Route::post(
-            '/surat/{pengajuan}/siap-diambil',
-            [Operator\SuratController::class, 'siapDiambil']
+        Route::post('/surat/{pengajuan}/siap-diambil',
+            [Operator\TindakLanjutSuratController::class, 'teruskan']
         )->name('surat.siap-diambil');
 
-        Route::post(
-            '/surat/{pengajuan}/selesai',
-            [Operator\SuratController::class, 'selesai']
+        Route::post('/surat/{pengajuan}/selesai',
+            [Operator\TindakLanjutSuratController::class, 'selesai']
         )->name('surat.selesai');
+
+        Route::get('/arsip-surat',
+            [Operator\ArsipController::class, 'index']
+        )->name('arsip.index');
+
     });
-
-// ===== KETUA JURUSAN =====
-Route::middleware(['auth', 'role:kajur'])->prefix('kajur')->name('kajur.')->group(function () {
-    Route::get('/dashboard', [Kajur\DashboardController::class, 'index'])->name('dashboard');
-
-    Route::get('/ttd', [Kajur\TtdController::class, 'edit'])->name('ttd.edit');
-    Route::post('/ttd', [Kajur\TtdController::class, 'update'])->name('ttd.update');
-
-    Route::get('/surat', [Kajur\SuratController::class, 'index'])
-        ->name('surat.index');
-
-    Route::get('/surat/{pengajuan}', [Kajur\SuratController::class, 'show'])
-        ->name('surat.show');
-    Route::post(
-        '/surat/{pengajuan}/tandatangani',
-        [Kajur\SuratController::class, 'tandatangani']
-    )->name('surat.tandatangani');
-
-    Route::get('/arsip-surat', [Kajur\ArsipSuratController::class, 'index'])
-        ->name('arsip.index');
-    Route::get('/arsip-surat/{pengajuan}', [Kajur\ArsipSuratController::class, 'show'])
-        ->name('arsip.show');
-
-    Route::post(
-        '/surat/{pengajuan}/kembalikan',
-        [Kajur\SuratController::class, 'kembalikan']
-    )->name('surat.kembalikan');
-});
 
 // ===== SUPER ADMIN =====
 Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
