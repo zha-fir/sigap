@@ -27,8 +27,8 @@
         <a class="nav-link text-white {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}"
            href="{{ route('admin.pengaturan.edit') }}"><i class="bi bi-gear me-2"></i>Pengaturan</a>
     </li>
-    <li class="nav-item">
+    {{-- <li class="nav-item">
         <a class="nav-link text-white {{ request()->routeIs('admin.log.*') ? 'active' : '' }}"
            href="{{ route('admin.log.index') }}"><i class="bi bi-clock-history me-2"></i>Log Aktivitas</a>
-    </li>
+    </li> --}}
 </ul>
