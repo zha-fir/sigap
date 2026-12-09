@@ -121,6 +121,34 @@ Route::middleware(['auth', 'role:operator'])
 
     });
 
+    // ===== KAJUR =====
+    Route::middleware(['auth', 'role:kajur'])
+        ->prefix('kajur')
+        ->name('kajur.')
+        ->group(function () {
+            Route::get('/dashboard', [Kajur\DashboardController::class, 'index'])
+                ->name('dashboard');
+
+            Route::get('/ttd', [Kajur\TtdController::class, 'edit'])
+                ->name('ttd.edit');
+            Route::post('/ttd', [Kajur\TtdController::class, 'update'])
+                ->name('ttd.update');
+
+            Route::get('/surat', [Kajur\SuratController::class, 'index'])
+                ->name('surat.index');
+            Route::get('/surat/{pengajuan}', [Kajur\SuratController::class, 'show'])
+                ->name('surat.show');
+            Route::post('/surat/{pengajuan}/tandatangani', [Kajur\SuratController::class, 'tandatangani'])
+                ->name('surat.tandatangani');
+            Route::post('/surat/{pengajuan}/kembalikan', [Kajur\SuratController::class, 'kembalikan'])
+                ->name('surat.kembalikan');
+
+            Route::get('/arsip-surat', [Kajur\ArsipSuratController::class, 'index'])
+                ->name('arsip.index');
+            Route::get('/arsip-surat/{pengajuan}', [Kajur\ArsipSuratController::class, 'show'])
+                ->name('arsip.show');
+        });
+
 // ===== SUPER ADMIN =====
 Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
