@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="d-flex justify-content-between align-items-start mb-3">
-        <h1 class="h4 mb-0">Notifikasi</h1>
+        <h1 class="h4 mb-0">Notifikasi @if ($statusAktif)<span class="text-muted fw-normal">&middot; {{ $statusAktif->label() }}</span>@endif</h1>
         <a href="{{ route('mahasiswa.dashboard') }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-arrow-left me-1"></i>Kembali
         </a>
@@ -15,7 +15,7 @@
             @forelse ($notifikasis as $n)
                 @php
                     $status = \App\StatusPengajuan::tryFrom($n->status_ke);
-                    $baru = ! $dilihat || $n->created_at->gt($dilihat);
+                    $baru = ! $semuaDilihat && (! $dilihat || $n->created_at->gt($dilihat));
                 @endphp
                 <a href="{{ route('mahasiswa.pengajuan.show', ['pengajuan' => $n->pengajuan_id, 'dari' => 'notifikasi']) }}"
                    class="list-group-item list-group-item-action {{ $baru ? 'bg-light' : '' }}">
