@@ -42,6 +42,8 @@ Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasi
     Route::put('/pengajuan/{pengajuan}', [Mahasiswa\PengajuanController::class, 'update'])->name('pengajuan.update');
     Route::get('/notifikasi', [Mahasiswa\NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::get('/surat/{pengajuan}/cetak', [Mahasiswa\SuratController::class, 'cetak'])->name('surat.cetak');
+    Route::get('/profil', [Mahasiswa\ProfilController::class, 'edit'])->name('profil.edit');
+    Route::put('/profil', [Mahasiswa\ProfilController::class, 'update'])->name('profil.update');
 });
 
 
