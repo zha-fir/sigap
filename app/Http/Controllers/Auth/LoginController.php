@@ -4,13 +4,29 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;    
+use Illuminate\Support\Facades\Auth;
+use App\Models\Pengaturan;
+use App\Models\TemplateSurat;  
 
 class LoginController extends Controller
 {
+    // Menampilkan halaman login beserta informasi untuk bagian di bawahnya
     public function create()
     {
-        return view('auth.login');
+        $templates = TemplateSurat::with(['jenisSurat', 'fields'])
+            ->where('is_active', true)
+            ->whereHas('jenisSurat', fn ($q) => $q->where('is_active', true))
+            ->orderBy('nama')
+            ->get();
+
+        $layanan = [
+            'jam_mulai'   => Pengaturan::ambil('jam_kerja_mulai', '08:00'),
+            'jam_selesai' => Pengaturan::ambil('jam_kerja_selesai', '15:00'),
+            'estimasi'    => Pengaturan::ambil('estimasi_proses_hari', 3),
+            'batas'       => Pengaturan::ambil('batas_pengambilan_hari', 7),
+        ];
+
+        return view('auth.login', compact('templates', 'layanan'));
     }
 
     // Memproses form login
@@ -23,8 +39,8 @@ class LoginController extends Controller
         ]);
 
         // 2. Cocokkan email + password, dan akun harus aktif
-        if (! Auth::attempt($data + ['is_active' => true])) {
-            return back()->withErrors(['email' => 'Email atau password salah, atau akun tidak aktif.']);
+        if (! Auth::attempt($data + ['is_active' => true], $request->boolean('remember'))) {
+            return back()->withErrors(['email' => 'Email atau password salah, atau akun tidak aktif.'])->onlyInput('email');
         }
 
         // 3. Login berhasil: buat session baru, lalu arahkan ke dashboard

@@ -67,7 +67,6 @@ class JenisSuratSeeder extends Seeder
             }
         }
 
-        $this->seedJenisSuratArsip();
     }
 
     public function seedJenisSuratArsip(): void
