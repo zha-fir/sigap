@@ -3,26 +3,22 @@
 @section('title', 'Daftar')
 
 @section('content')
-<section class="container py-4 py-lg-5">
-    <div class="row g-4 g-lg-5 align-items-start">
-
-        {{-- Formulir: di ponsel tampil lebih dulu --}}
-        <div class="col-lg-7 order-1 order-lg-2">
-            <div class="card auth-card">
-                <div class="card-body p-4 p-md-5">
-                    <h1 class="h4 fw-bold mb-1">Daftar Akun Mahasiswa</h1>
-                    <p class="text-muted small mb-4">Data ini dipakai pada surat yang kamu ajukan, jadi isi dengan benar.</p>
+<div class="container py-4 py-lg-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-7 col-xl-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h5 fw-bold mb-1">Daftar Akun Mahasiswa</h1>
+                    <p class="small text-muted mb-3">
+                        Siapkan NIM, program studi, dan email aktif. Data ini dipakai pada surat yang kamu ajukan.
+                    </p>
 
                     @if ($errors->any())
-                        <div class="alert alert-danger py-2 small" role="alert">
-                            Periksa kembali isian yang bertanda merah.
-                        </div>
+                        <div class="alert alert-danger py-2 small">Periksa kembali isian yang bertanda merah.</div>
                     @endif
 
                     <form method="POST" action="{{ route('register.store') }}">
                         @csrf
-
-                        <h2 class="h6 text-brand text-uppercase mb-3">Data diri</h2>
 
                         <div class="mb-3">
                             <label for="name" class="form-label">Nama lengkap</label>
@@ -33,18 +29,18 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6 mb-3">
+                            <div class="col-sm-7 mb-3">
                                 <label for="nim" class="form-label">NIM</label>
                                 <input type="text" id="nim" name="nim" value="{{ old('nim') }}"
                                        class="form-control @error('nim') is-invalid @enderror"
                                        inputmode="numeric" required>
                                 @error('nim') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="angkatan" class="form-label">Angkatan <small class="text-muted">(opsional)</small></label>
+                            <div class="col-sm-5 mb-3">
+                                <label for="angkatan" class="form-label">Angkatan</label>
                                 <input type="text" id="angkatan" name="angkatan" value="{{ old('angkatan') }}"
                                        class="form-control @error('angkatan') is-invalid @enderror"
-                                       inputmode="numeric" maxlength="4" placeholder="contoh: 2022">
+                                       inputmode="numeric" maxlength="4" placeholder="2022">
                                 @error('angkatan') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             </div>
                         </div>
@@ -63,15 +59,13 @@
                             @error('program_studi_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
-                        <div class="mb-4">
-                            <label for="no_hp" class="form-label">No. HP <small class="text-muted">(opsional)</small></label>
+                        <div class="mb-3">
+                            <label for="no_hp" class="form-label">No. HP</label>
                             <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp') }}"
                                    class="form-control @error('no_hp') is-invalid @enderror"
                                    inputmode="tel" autocomplete="tel">
                             @error('no_hp') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
-
-                        <h2 class="h6 text-brand text-uppercase mb-3">Akun</h2>
 
                         <div class="mb-3">
                             <label for="email" class="form-label">Email</label>
@@ -96,7 +90,7 @@
                             <div class="form-text">Minimal 8 karakter.</div>
                         </div>
 
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label for="password_confirmation" class="form-label">Konfirmasi password</label>
                             <div class="input-group">
                                 <input type="password" id="password_confirmation" name="password_confirmation"
@@ -108,46 +102,16 @@
                             </div>
                         </div>
 
-                        <button class="btn btn-brand w-100 py-2">Daftar</button>
+                        <button class="btn btn-brand w-100">Daftar</button>
                     </form>
 
-                    <p class="text-center mt-3 mb-0 small">
-                        Sudah punya akun? <a href="{{ route('login') }}">Masuk</a>
+                    <p class="small text-muted mt-3 mb-0">
+                        Sudah punya akun? <a href="{{ route('login') }}">Masuk</a>.
+                        Akun operator, ketua jurusan, dan admin dibuat oleh admin jurusan, bukan lewat halaman ini.
                     </p>
                 </div>
             </div>
         </div>
-
-        {{-- Panel informasi --}}
-        <div class="col-lg-5 order-2 order-lg-1">
-            <span class="badge rounded-pill text-bg-light border text-brand mb-3">Khusus mahasiswa jurusan</span>
-
-            <h2 class="hero-title hero-title-sm text-brand">
-                Buat akun, <span class="text-accent">ajukan surat</span> tanpa antre
-            </h2>
-
-            <svg class="hero-underline my-3" viewBox="0 0 360 14" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M2 10 C 90 2, 200 2, 358 8" fill="none" stroke="#0b4f7c" stroke-width="4" stroke-linecap="round"/>
-            </svg>
-
-            <h3 class="h6 mt-4">Yang perlu disiapkan</h3>
-            <ul class="list-unstyled small">
-                @foreach (['NIM dan program studi', 'Email aktif untuk masuk ke sistem', 'Nomor HP yang dapat dihubungi'] as $butir)
-                    <li class="mb-2"><i class="bi bi-check-circle-fill text-accent me-2"></i>{{ $butir }}</li>
-                @endforeach
-            </ul>
-
-            <h3 class="h6 mt-4">Setelah mendaftar</h3>
-            <ol class="small text-secondary ps-3">
-                <li>Kamu langsung masuk ke dashboard mahasiswa.</li>
-                <li>Pilih jenis surat dan isi datanya.</li>
-                <li>Pantau status pengajuan sampai surat siap dicetak.</li>
-            </ol>
-
-            <div class="alert alert-light border small mb-0">
-                Akun operator, ketua jurusan, dan admin dibuat oleh admin jurusan, bukan lewat halaman ini.
-            </div>
-        </div>
     </div>
-</section>
+</div>
 @endsection
