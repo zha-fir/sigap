@@ -161,8 +161,13 @@ class PengajuanController extends Controller
             }
         });
 
+        
+        $asal = in_array($request->query('dari'), ['dashboard', 'notifikasi'], true)
+            ? $request->query('dari')
+            : null;
+
         return redirect()
-            ->route('mahasiswa.pengajuan.show', $pengajuan)
+            ->route('mahasiswa.pengajuan.show', ['pengajuan' => $pengajuan, 'dari' => $asal])
             ->with('success', $ajukan ? 'Pengajuan berhasil dikirim ulang ke operator.' : 'Perubahan berhasil disimpan.');
     }
 
