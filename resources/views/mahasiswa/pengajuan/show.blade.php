@@ -9,6 +9,7 @@
         'notifikasi' => route('mahasiswa.notifikasi.index'),
         default => route('mahasiswa.pengajuan.index'),
     };
+     $asal = in_array(request('dari'), ['dashboard', 'notifikasi'], true) ? request('dari') : null;
 @endphp
     <style>
         .min-w-0 { min-width: 0; }
@@ -59,7 +60,7 @@
             {{ $pengajuan->catatan_revisi }}
         </div>
         @if (Route::has('mahasiswa.pengajuan.edit'))
-            <a href="{{ route('mahasiswa.pengajuan.edit', $pengajuan) }}" class="btn btn-warning btn-sm flex-shrink-0">
+            <a href="{{ route('mahasiswa.pengajuan.edit', ['pengajuan' => $pengajuan, 'dari' => $asal]) }}" class="btn btn-warning btn-sm flex-shrink-0">
                 <i class="bi bi-pencil-square me-1"></i>Edit
             </a>
         @endif
@@ -230,7 +231,7 @@
 
                 @if (Route::has('mahasiswa.pengajuan.edit')
                     && in_array($pengajuan->status, [\App\StatusPengajuan::Draft, \App\StatusPengajuan::PerluRevisi]))
-                    <a href="{{ route('mahasiswa.pengajuan.edit', $pengajuan) }}" class="btn btn-warning">Edit</a>
+                    <a href="{{ route('mahasiswa.pengajuan.edit', ['pengajuan' => $pengajuan, 'dari' => $asal]) }}" class="btn btn-warning">Edit</a>
                 @endif
 
                 @if (Route::has('mahasiswa.surat.cetak')
