@@ -230,7 +230,7 @@
             <div class="d-flex gap-2">
 
                 @if (Route::has('mahasiswa.pengajuan.edit')
-                    && in_array($pengajuan->status, [\App\StatusPengajuan::Draft, \App\StatusPengajuan::PerluRevisi]))
+                    && $pengajuan->status === \App\StatusPengajuan::Draft)
                     <a href="{{ route('mahasiswa.pengajuan.edit', ['pengajuan' => $pengajuan, 'dari' => $asal]) }}" class="btn btn-warning">Edit</a>
                 @endif
 
