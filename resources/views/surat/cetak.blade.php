@@ -19,7 +19,6 @@
 <body>
     <div class="aksi">
         <button onclick="window.print()">Cetak / Simpan PDF</button>
-        <a href="javascript:history.back()">Kembali</a>
     </div>
 
     <div class="kertas">
