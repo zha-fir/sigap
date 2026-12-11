@@ -58,4 +58,10 @@
             </div>
         </div>
     </li>
+
+    <li class="nav-item">
+        <a class="nav-link text-white" href="{{ route('mahasiswa.profil.edit') }}">
+            <i class="bi bi-person-circle me-2"></i>Profil
+        </a>
+    </li>
 </ul>
