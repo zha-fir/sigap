@@ -12,6 +12,7 @@
         .btn-brand { background: var(--brand); border-color: var(--brand); color: #fff; }
         .btn-brand:hover { background: #083a5c; border-color: #083a5c; color: #fff; }
     </style>
+    @stack('styles')
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 
