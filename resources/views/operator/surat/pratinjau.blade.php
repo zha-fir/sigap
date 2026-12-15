@@ -20,23 +20,55 @@
 
     <a href="{{ $pengajuan->status === \App\StatusPengajuan::Selesai ? route('operator.arsip.index') : route('operator.surat.index') }}"
        class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>
         Kembali
     </a>
 
 </div>
 
-@if($errors->any())
-    <div class="alert alert-danger">
-        {{ $errors->first() }}
+@if(!$ttdLengkap)
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Data atau gambar tanda tangan Kajur belum lengkap.
+        Periksa hasil surat dan koordinasikan dengan Kajur
+        sebelum meneruskannya kepada mahasiswa.
     </div>
 @endif
 
-@if(!$ttdLengkap)
-    <div class="alert alert-warning">
-        Data atau gambar tanda tangan Kajur belum lengkap.
-        Periksa hasil surat terlebih dahulu dan koordinasikan
-        dengan Kajur sebelum meneruskan.
+@if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
+
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-1"></i>
+        Surat telah ditandatangani Kajur.
+        Periksa nomor surat, isi, dan tanda tangan.
+        Jika sudah sesuai, teruskan surat kepada mahasiswa.
     </div>
+
+@elseif($pengajuan->status === \App\StatusPengajuan::SiapDiambil)
+
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle me-1"></i>
+        <strong>Surat Berhasil Diteruskan</strong>
+        <div class="small mt-1">
+            Surat telah tersedia pada akun mahasiswa.
+            Proses Operator sudah selesai.
+            Status akan berubah menjadi Selesai ketika
+            mahasiswa mengakses fitur Cetak Surat.
+        </div>
+    </div>
+
+@elseif($pengajuan->status === \App\StatusPengajuan::Selesai)
+
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle-fill me-1"></i>
+        <strong>Surat Sudah Diambil Mahasiswa</strong>
+        <div class="small mt-1">
+            Mahasiswa telah menggunakan fitur Cetak Surat.
+            Pengajuan dinyatakan selesai dan surat telah
+            masuk ke Arsip Surat Operator.
+        </div>
+    </div>
+
 @endif
 
 <style>
@@ -58,6 +90,7 @@
 
     .sigap-preview-surat img {
         max-width: 100%;
+        height: auto;
     }
 
     .sigap-preview-surat table {
@@ -74,51 +107,54 @@
 </style>
 
 <div class="bg-light rounded p-2 p-md-4 mb-3">
+
     <div class="sigap-preview-surat">
         {!! $isiSurat !!}
     </div>
+
 </div>
 
-<div class="d-flex justify-content-end align-items-center flex-wrap gap-2">
+<div class="d-flex justify-content-end align-items-center flex-wrap gap-2 mb-3">
 
     @if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
 
         <form method="POST"
               action="{{ route('operator.surat.siap-diambil', $pengajuan->id) }}"
-              onsubmit="return confirm('Isi, nomor surat, dan tanda tangan sudah sesuai? Teruskan surat ke mahasiswa?')">
+              onsubmit="return confirm('Pastikan nomor surat, isi, dan tanda tangan sudah benar. Teruskan surat kepada mahasiswa?')">
 
             @csrf
 
             <button type="submit"
-                    class="btn btn-sm btn-primary"
+                    class="btn btn-primary btn-sm"
                     @disabled(!$ttdLengkap)>
+
+                <i class="bi bi-send me-1"></i>
                 Teruskan ke Mahasiswa
+
             </button>
 
         </form>
 
     @elseif($pengajuan->status === \App\StatusPengajuan::SiapDiambil)
 
-        <span class="small text-muted">
-            Surat telah diteruskan. Tunggu konfirmasi penerimaan mahasiswa.
+        <span class="badge text-bg-success p-2">
+            <i class="bi bi-check-circle me-1"></i>
+            Sudah Diteruskan ke Mahasiswa
         </span>
 
-        <form method="POST"
-              action="{{ route('operator.surat.selesai', $pengajuan->id) }}"
-              onsubmit="return confirm('Hanya lanjut jika mahasiswa sudah benar-benar menerima surat. Konfirmasi Selesai?')">
+    @elseif($pengajuan->status === \App\StatusPengajuan::Selesai)
 
-            @csrf
+        <a href="{{ route('operator.arsip.index') }}"
+           class="btn btn-outline-primary btn-sm">
 
-            <button type="submit" class="btn btn-sm btn-success">
-                Konfirmasi Sudah Diterima
-            </button>
+            <i class="bi bi-archive me-1"></i>
+            Kembali ke Arsip Surat
 
-        </form>
+        </a>
 
-    @else
-
-        <span class="badge text-bg-dark">
-            Selesai · Tersimpan di Arsip
+        <span class="badge text-bg-dark p-2">
+            <i class="bi bi-check-circle me-1"></i>
+            Sudah Diambil
         </span>
 
     @endif
