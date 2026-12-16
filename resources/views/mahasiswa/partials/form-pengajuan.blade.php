@@ -101,7 +101,8 @@
     </div>
 
     <div class="d-flex gap-2 mb-4">
-        <a href="{{ route('mahasiswa.pengajuan.index') }}" class="btn btn-outline-secondary">Batal</a>
+        {{-- BARU: Batal kembali ke dashboard kalau dibuka dari dashboard --}}
+        <a href="{{ request('dari') === 'dashboard' ? route('mahasiswa.dashboard') : route('mahasiswa.pengajuan.index') }}" class="btn btn-outline-secondary">Batal</a>
         <button type="submit" name="aksi" value="draft" class="btn btn-secondary">Simpan Draft</button>
         <button type="submit" name="aksi" value="ajukan" class="btn btn-primary"
                 onclick="return confirm('Kirim pengajuan ke operator? Setelah dikirim, pengajuan tidak bisa diubah kecuali diminta revisi.')">

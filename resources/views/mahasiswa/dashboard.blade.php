@@ -9,7 +9,8 @@
             <span class="text-muted">Selamat datang, {{ auth()->user()->name }}.</span>
         </div>
         @if (Route::has('mahasiswa.pengajuan.create'))
-            <a href="{{ route('mahasiswa.pengajuan.create') }}" class="btn btn-primary">
+            {{-- BARU: membawa dari=dashboard --}}
+            <a href="{{ route('mahasiswa.pengajuan.create', ['dari' => 'dashboard']) }}" class="btn btn-primary">
                 <i class="bi bi-plus-lg me-1"></i>Ajukan Surat Baru
             </a>
         @endif
