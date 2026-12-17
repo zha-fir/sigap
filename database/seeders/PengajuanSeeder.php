@@ -19,16 +19,15 @@ class PengajuanSeeder extends Seeder
     {
         $mhs = Mahasiswa::first();
         $isianContoh = [
-            'Permohonan Observasi Awal (satu mahasiswa)' => [
-                'kepada' => 'Kabag Teknik UNG',
+            'Permohonan Observasi Awal' => [
                 'lokasi_penelitian' => 'Perpustakaan Universitas Negeri Gorontalo',
                 'tujuan_surat' => 'Perpustakaan Universitas Negeri Gorontalo',
             ],
-            'Permohonan Pengambilan Data Tugas MK (kelompok)' => [
+            'Permohonan Pengambilan Data Tugas MK' => [
                 'mata_kuliah' => 'Cloud Computing',
                 'lokasi_pengambilan_data' => 'SMKN 1 Suwawa',
             ],
-            'Permohonan Surat Tugas Penelitian (satu mahasiswa)' => [
+            'Permohonan Surat Tugas Penelitian' => [
                 'judul_penelitian' => 'Sistem Informasi Manajemen Arsip Berbasis Web',
             ],
         ];
