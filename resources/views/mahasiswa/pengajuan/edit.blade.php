@@ -11,7 +11,7 @@
         <div>
             <h1 class="h4 mb-1">Edit Pengajuan</h1>
             <div class="text-muted">
-                {{ $pengajuan->kode_tiket }} &middot; {{ $template->jenisSurat->nama ?? $template->nama }}
+            No. Antrian: {{ $pengajuan->kode_tiket }} &middot; {{ $template->jenisSurat->nama ?? $template->nama }}
             </div>
         </div>
         <a href="{{ route('mahasiswa.pengajuan.show', ['pengajuan' => $pengajuan, 'dari' => $asal]) }}" class="btn btn-outline-secondary">
