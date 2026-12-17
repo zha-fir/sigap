@@ -214,8 +214,6 @@ class PengajuanController extends Controller
             'anggota.*.nama' => ['nullable', 'string', 'max:255'],
             'anggota.*.nim' => ['nullable', 'string', 'max:20'],
             'anggota.*.program_studi_id' => ['nullable', 'exists:program_studis,id'],
-            'lampiran' => ['nullable', 'array', 'max:5'],
-            'lampiran.*' => ['file', 'max:2048', 'mimes:pdf,jpg,jpeg,png,doc,docx'],
         ];
 
         foreach ($template->fields as $f) {
@@ -263,8 +261,6 @@ class PengajuanController extends Controller
             'anggota.*.nama' => 'Nama anggota',
             'anggota.*.nim' => 'NIM anggota',
             'anggota.*.program_studi_id' => 'Program studi anggota',
-            'lampiran' => 'Lampiran',
-            'lampiran.*' => 'Lampiran',
         ];
 
         foreach ($template->fields as $f) {
@@ -330,15 +326,6 @@ class PengajuanController extends Controller
         ]);
         foreach ($anggota as $a) {
             $pengajuan->anggotas()->create($a + ['is_ketua' => false]);
-        }
-
-        foreach ($request->file('lampiran') ?? [] as $file) {
-            $pengajuan->lampirans()->create([
-                'nama_file' => $file->getClientOriginalName(),
-                'path' => $file->store('lampiran', 'public'),
-                'mime' => $file->getClientMimeType(),
-                'ukuran' => $file->getSize(),
-            ]);
         }
     }
 
