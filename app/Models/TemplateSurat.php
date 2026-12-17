@@ -24,6 +24,10 @@ class TemplateSurat extends Model
     {
         return $this->hasMany(TemplateField::class)->orderBy('urutan');
     }
+    public function perluAnggota(): bool
+    {
+        return str_contains($this->isi_template ?? '', '[[daftar_anggota]]');
+    }
     public function pengajuans(): HasMany
     {
         return $this->hasMany(Pengajuan::class);
