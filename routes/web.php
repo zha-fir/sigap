@@ -192,5 +192,11 @@ Route::middleware(['auth', 'role:super_admin'])->prefix('admin')->name('admin.')
     Route::get('/pengaturan', [Admin\PengaturanController::class, 'edit'])->name('pengaturan.edit');
     Route::put('/pengaturan', [Admin\PengaturanController::class, 'update'])->name('pengaturan.update');
 
+    Route::get('/hari-libur', [Admin\HariLiburController::class, 'index'])->name('hari-libur.index');
+    Route::get('/hari-libur/create', [Admin\HariLiburController::class, 'create'])->name('hari-libur.create');
+    Route::post('/hari-libur', [Admin\HariLiburController::class, 'store'])->name('hari-libur.store');
+    Route::get('/hari-libur/{hariLibur}/edit', [Admin\HariLiburController::class, 'edit'])->name('hari-libur.edit');
+    Route::put('/hari-libur/{hariLibur}', [Admin\HariLiburController::class, 'update'])->name('hari-libur.update');
+    Route::delete('/hari-libur/{hariLibur}', [Admin\HariLiburController::class, 'destroy'])->name('hari-libur.destroy');
     Route::get('/log', [Admin\LogController::class, 'index'])->name('log.index');
 });
