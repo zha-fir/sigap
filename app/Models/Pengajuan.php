@@ -13,13 +13,16 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Pengajuan extends Model
 {
     protected $fillable = ['kode_tiket', 'mahasiswa_id', 'jenis_surat_id', 'template_surat_id',
-                       'status', 'catatan_revisi', 'alasan_tolak', 'diajukan_at'];
+                       'status', 'catatan_revisi', 'alasan_tolak', 'diajukan_at', 'nomor_antrian', 'antrian_tanggal', 'dibuka_at'];
 
     protected function casts(): array
     {
         return [
             'status' => \App\StatusPengajuan::class,
             'diajukan_at' => 'datetime',
+            'nomor_antrian' => 'integer',
+            'antrian_tanggal' => 'date',
+            'dibuka_at' => 'datetime',
         ];
     }
 

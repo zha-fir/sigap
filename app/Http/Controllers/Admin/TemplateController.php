@@ -35,7 +35,6 @@ class TemplateController extends Controller
             'jenis_surat_id' => ['required', 'exists:jenis_surats,id'],
             'nama'           => ['required', 'string', 'max:255'],
             'isi_template'   => ['required', 'string'],
-            'format_nomor'   => ['required', 'string', 'max:255', $this->aturanFormatNomor()],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
@@ -64,7 +63,6 @@ class TemplateController extends Controller
         $data = $request->validate([
             'nama'         => ['required', 'string', 'max:255'],
             'isi_template' => ['required', 'string'],
-            'format_nomor' => ['required', 'string', 'max:255', $this->aturanFormatNomor()],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
@@ -90,12 +88,7 @@ class TemplateController extends Controller
             $ganti['[[' . $field->key . ']]'] = e($contoh);
         }
 
-        $nomor = strtr($template->format_nomor, [
-            '{urutan}'       => '09',
-            '{kode}'         => $template->jenisSurat->kode,
-            '{bulan_romawi}' => 'XI',
-            '{tahun}'        => (string) now()->year,
-        ]);
+        $nomor = '(nomor surat diisi operator, contoh: 001/SPL/XI/2026)';
 
         $dataMahasiswa = '<table style="border-collapse:collapse;">'
             . '<tr><td style="width:150px;">Nama</td><td>: Mahasiswa Contoh Satu</td></tr>'
@@ -124,15 +117,5 @@ class TemplateController extends Controller
         $tidakDikenal = array_unique($cocok[1]);
 
         return view('admin.template.pratinjau', compact('template', 'isi', 'tidakDikenal'));
-    }
-
-    // Format nomor wajib memuat {urutan} agar nomor surat tidak kembar
-    private function aturanFormatNomor(): \Closure
-    {
-        return function ($atribut, $nilai, $gagal) {
-            if (! str_contains($nilai, '{urutan}')) {
-                $gagal('Format nomor harus memuat {urutan}.');
-            }
-        };
     }
 }
