@@ -75,8 +75,8 @@
             $kelas = 'upcoming';
         }
 
-        $label = match ($s) {
-            \App\StatusPengajuan::SiapDiambil => 'Siap Dicetak',
+                $label = match ($s) {
+            \App\StatusPengajuan::SiapDiambil => 'Siap Diambil',
             default => $s->label(),
         };
 
@@ -125,10 +125,10 @@
             'Surat telah ditandatangani Kajur dan sedang menunggu pemeriksaan akhir Operator.',
 
         \App\StatusPengajuan::SiapDiambil =>
-            'Surat telah diperiksa Operator dan tersedia untuk dicetak. Klik Cetak Surat untuk mengambil surat secara digital.',
+            'Surat sudah dicetak Operator. Silakan ambil surat di ruang Operator.',
 
         \App\StatusPengajuan::Selesai =>
-            'Proses pengajuan selesai. Surat telah diakses melalui fitur Cetak Surat dan dapat dicetak ulang.',
+            'Proses pengajuan selesai. Surat sudah kamu terima.',
 
         \App\StatusPengajuan::Ditolak =>
             'Pengajuan ditolak. Periksa alasan penolakan yang diberikan Operator.',
@@ -506,54 +506,22 @@
 
             @endif
 
-            @if(
-                $pengajuan->status === \App\StatusPengajuan::SiapDiambil &&
-                Route::has('mahasiswa.surat.ambil')
-            )
-
-                <form method="POST"
-                      action="{{ route('mahasiswa.surat.ambil', $pengajuan) }}"
-                      target="_blank"
-                      class="d-inline">
-
-                    @csrf
-
-                    <button type="submit"
-                            class="btn btn-success">
-
-                        <i class="bi bi-printer me-1"></i>
-                        Cetak Surat
-
-                    </button>
-
-                </form>
-
-            @elseif(
-                $pengajuan->status === \App\StatusPengajuan::Selesai &&
-                Route::has('mahasiswa.surat.cetak')
-            )
-
-                <a href="{{ route('mahasiswa.surat.cetak', $pengajuan) }}"
-                   target="_blank"
-                   rel="noopener"
-                   class="btn btn-success">
-
-                    <i class="bi bi-printer me-1"></i>
-                    Cetak Ulang Surat
-
-                </a>
-
-            @endif
-
+            
         </div>
 
-        @if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
+                @if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
 
             <div class="alert alert-info small">
                 <i class="bi bi-info-circle me-1"></i>
                 Surat sudah ditandatangani Kajur.
-                Tunggu Operator melakukan pemeriksaan akhir
-                dan meneruskan surat sebelum dapat dicetak.
+                Tunggu Operator memeriksa dan mencetak surat.
+            </div>
+
+        @elseif($pengajuan->status === \App\StatusPengajuan::SiapDiambil)
+
+            <div class="alert alert-success small">
+                <i class="bi bi-box-seam me-1"></i>
+                Surat sudah dicetak. Silakan ambil di ruang Operator.
             </div>
 
         @endif
