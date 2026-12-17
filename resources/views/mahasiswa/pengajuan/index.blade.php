@@ -33,7 +33,7 @@
             <table class="table table-hover align-middle mb-0 small">
                 <thead class="table-light">
                     <tr>
-                        <th>Kode Tiket</th>
+                        <th>Nomor Antrian</th>
                         <th>Jenis Surat</th>
                         <th>Nama Lokasi</th>
                         <th>Tanggal Diajukan</th>

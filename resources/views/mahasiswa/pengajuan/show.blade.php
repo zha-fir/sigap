@@ -244,7 +244,7 @@
 
     <div>
         <h1 class="h4 mb-1">
-            {{ $pengajuan->kode_tiket }}
+            Nomor Antrian: {{ $pengajuan->kode_tiket }}
         </h1>
 
         <span class="text-muted">

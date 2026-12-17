@@ -22,7 +22,8 @@
                     <div class="d-flex justify-content-between align-items-start gap-3">
                         <div>
                             <div class="fw-semibold">
-                                {{ $n->pengajuan->kode_tiket }}
+                                {{-- BARU: tambah label --}}
+                                No. Antrian: {{ $n->pengajuan->kode_tiket }}
                                 <span class="text-muted fw-normal">&middot; {{ $n->pengajuan->jenisSurat->nama ?? '-' }}</span>
                             </div>
                             <div class="small">

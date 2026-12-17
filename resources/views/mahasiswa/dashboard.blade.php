@@ -57,7 +57,7 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Kode Tiket</th>
+                        <th>Nomor Antrian</th>
                         <th>Jenis Surat</th>
                         <th>Status</th>
                         <th class="text-end">Aksi</th>
