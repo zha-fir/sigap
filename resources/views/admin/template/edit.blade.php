@@ -134,10 +134,11 @@
                                        class="form-check-input" @checked(old('is_required', true))>
                                 <label for="field_wajib" class="form-check-label">Wajib</label>
                             </div>
+                            <div class="col-md-1 ms-2">
+                                <button class="btn btn-outline-primary">Tambah</button>
+                            </div>
                         </div>
-                        <div class="col-md-1">
-                            <button class="btn btn-outline-primary">Tambah</button>
-                        </div>
+                        
                     </form>
                 </div>
             </div>
