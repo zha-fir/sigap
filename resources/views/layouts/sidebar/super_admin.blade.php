@@ -27,6 +27,11 @@
         <a class="nav-link text-white {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}"
            href="{{ route('admin.pengaturan.edit') }}"><i class="bi bi-gear me-2"></i>Pengaturan</a>
     </li>
+
+    <li class="nav-item">
+        <a class="nav-link text-white {{ request()->routeIs('admin.hari-libur.*') ? 'active' : '' }}"
+        href="{{ route('admin.hari-libur.index') }}"><i class="bi bi-calendar-x me-2"></i>Hari Libur</a>
+    </li>
     {{-- <li class="nav-item">
         <a class="nav-link text-white {{ request()->routeIs('admin.log.*') ? 'active' : '' }}"
            href="{{ route('admin.log.index') }}"><i class="bi bi-clock-history me-2"></i>Log Aktivitas</a>
