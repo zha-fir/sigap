@@ -41,6 +41,9 @@ class SuratController extends Controller
             ->when($cari, function ($query) use ($cari) {
                 $query->where(function ($q) use ($cari) {
                     $q->where('kode_tiket', 'like', "%{$cari}%")
+                    ->when(is_numeric($cari), function ($q) use ($cari) {
+                        $q->orWhere('nomor_antrian', (int) $cari);
+                    })
                         ->orWhereHas('mahasiswa', function ($m) use ($cari) {
                             $m->where('nim', 'like', "%{$cari}%")
                                 ->orWhereHas('user', function ($u) use ($cari) {

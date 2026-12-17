@@ -21,17 +21,16 @@ class JenisSuratSeeder extends Seeder
 
         $daftar = [
             [
-                'nama' => 'Permohonan Observasi Awal (satu mahasiswa)',
+                'nama' => 'Permohonan Observasi Awal',
                 'berkas' => 'observasi_awal',
                 'format_nomor' => 'B/{urutan}/UN47.B5.5/PT.01.04/{tahun}',
                 'fields' => [
-                    ['key' => 'kepada',            'label' => 'Ditujukan kepada (Yth.)', 'tipe' => 'text'],
-                    ['key' => 'lokasi_penelitian', 'label' => 'Lokasi penelitian',       'tipe' => 'text'],
-                    ['key' => 'tujuan_surat',      'label' => 'Tujuan surat',            'tipe' => 'text'],
+                    ['key' => 'lokasi_penelitian', 'label' => 'Lokasi penelitian', 'tipe' => 'text'],
+                    ['key' => 'tujuan_surat',      'label' => 'Tujuan surat',      'tipe' => 'text'],
                 ],
             ],
             [
-                'nama' => 'Permohonan Pengambilan Data Tugas MK (kelompok)',
+                'nama' => 'Permohonan Pengambilan Data Tugas MK',
                 'berkas' => 'pengambilan_data_mk',
                 'format_nomor' => 'B/{urutan}/UN47.B5.5/PK.01.06/{tahun}',
                 'fields' => [
@@ -40,7 +39,7 @@ class JenisSuratSeeder extends Seeder
                 ],
             ],
             [
-                'nama' => 'Permohonan Surat Tugas Penelitian (satu mahasiswa)',
+                'nama' => 'Permohonan Surat Tugas Penelitian',
                 'berkas' => 'surat_tugas_penelitian',
                 'format_nomor' => 'B/{urutan}/UN47.B5.5/PT.01.05/{tahun}',
                 'fields' => [
@@ -64,6 +63,11 @@ class JenisSuratSeeder extends Seeder
                     ['key' => $field['key']],
                     $field + ['is_required' => true, 'urutan' => $i + 1]
                 );
+
+                // Hapus field lama yang sudah tidak ada di daftar (mis. field kepada)
+                $template->fields()
+                    ->whereNotIn('key', collect($item['fields'])->pluck('key'))
+                    ->delete();
             }
         }
 

@@ -130,7 +130,7 @@
                     <thead style="background: #f8fafc;">
                         <tr>
                             <th class="text-muted small py-3">No.</th>
-                            <th class="text-muted small py-3">Nomor Surat & Tiket</th>
+                            <th class="text-muted small py-3">Nomor Surat & Antrian</th>
                             <th class="text-muted small py-3">Pemohon</th>
                             <th class="text-muted small py-3">Jenis Surat</th>
                             <th class="text-muted small py-3">Tanggal TTD</th>
@@ -149,7 +149,7 @@
                                         {{ $pengajuan->surat?->nomor_surat ?? '-' }}
                                     </div>
                                     <small class="text-muted">
-                                        Tiket: {{ $pengajuan->kode_tiket }}
+                                        Antrian: {{ $pengajuan->labelAntrian() }}
                                     </small>
                                 </td>
 

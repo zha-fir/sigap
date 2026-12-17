@@ -40,6 +40,9 @@ class ArsipSuratController extends Controller
             ->when($cari !== '', function ($query) use ($cari) {
                 $query->where(function ($q) use ($cari) {
                     $q->where('kode_tiket', 'like', "%{$cari}%")
+                    ->when(is_numeric($cari), function ($q) use ($cari) {
+                        $q->orWhere('nomor_antrian', (int) $cari);
+                    })
                         ->orWhereHas('surat', function ($s) use ($cari) {
                             $s->where('nomor_surat', 'like', "%{$cari}%");
                         })

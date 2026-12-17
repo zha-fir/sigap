@@ -137,7 +137,7 @@
                     <table class="table table-sm align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Kode tiket</th>
+                                <th>Nomor Antrian</th>
                                 <th>Pengaju</th>
                                 <th>Template</th>
                                 <th>Status</th>
@@ -147,7 +147,7 @@
                         <tbody>
                             @forelse ($terbaru as $pengajuan)
                                 <tr>
-                                    <td>{{ $pengajuan->kode_tiket }}</td>
+                                    <td>{{ $pengajuan->labelAntrian() }}</td>
                                     <td>{{ $pengajuan->mahasiswa->user->name }}</td>
                                     <td class="small">{{ $pengajuan->templateSurat->nama }}</td>
                                     <td><x-status-badge :status="$pengajuan->status" /></td>
