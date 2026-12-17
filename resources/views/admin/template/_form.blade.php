@@ -29,18 +29,6 @@
 </div>
 
 <div class="mb-3">
-    <label for="format_nomor" class="form-label">Format nomor surat</label>
-    <input type="text" id="format_nomor" name="format_nomor"
-           value="{{ old('format_nomor', $template->format_nomor ?? '{urutan}/{kode}/{bulan_romawi}/{tahun}') }}"
-           class="form-control @error('format_nomor') is-invalid @enderror" required>
-    @error('format_nomor') <div class="invalid-feedback">{{ $message }}</div> @enderror
-    <div class="form-text">
-        Token: <code>{urutan}</code> (wajib), <code>{kode}</code>, <code>{bulan_romawi}</code>, <code>{tahun}</code>.
-        Contoh hasil: 001/SPL/XI/2026
-    </div>
-</div>
-
-<div class="mb-3">
     <label for="isi_template" class="form-label">Isi template (HTML)</label>
     <textarea id="isi_template" name="isi_template" rows="16"
               class="form-control font-monospace @error('isi_template') is-invalid @enderror"

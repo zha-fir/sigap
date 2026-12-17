@@ -8,6 +8,7 @@ enum StatusPengajuan: string
     case Diajukan = 'diajukan';
     case Diproses = 'diproses';
     case PerluRevisi = 'perlu_revisi';
+    case SudahDiperbaiki = 'sudah_diperbaiki';
     case MenungguTtd = 'menunggu_ttd';
     case Ditandatangani = 'ditandatangani';
     case SiapDiambil = 'siap_diambil';
@@ -21,6 +22,7 @@ enum StatusPengajuan: string
             self::Diajukan => 'Diajukan',
             self::Diproses => 'Diproses Operator',
             self::PerluRevisi => 'Perlu Revisi',
+            self::SudahDiperbaiki => 'Sudah Diperbaiki',
             self::MenungguTtd => 'Menunggu TTD Kajur',
             self::Ditandatangani => 'Ditandatangani',
             self::SiapDiambil => 'Siap Diambil',
@@ -36,6 +38,7 @@ enum StatusPengajuan: string
             self::Diajukan => 'primary',
             self::Diproses => 'info',
             self::PerluRevisi, self::MenungguTtd => 'warning',
+            self::SudahDiperbaiki => 'info',
             self::Ditandatangani, self::SiapDiambil => 'success',
             self::Selesai => 'dark',
             self::Ditolak => 'danger',
