@@ -16,7 +16,7 @@
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 
-    <header class="bg-white border-bottom">
+    <header class="bg-white border-bottom position-sticky top-0 z-3">
         <div class="container py-2 d-flex justify-content-between align-items-center">
             <a href="{{ route('login') }}" class="d-flex align-items-center gap-2 text-decoration-none fw-bold text-brand">
                 <img src="/images/logo-ung.png" alt="Logo UNG" width="36" height="36">

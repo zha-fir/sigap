@@ -38,7 +38,7 @@ class PengajuanController extends Controller
 
         $pengajuans = Pengajuan::with(['jenisSurat', 'data'])
             ->where('mahasiswa_id', $this->mahasiswaId())
-            ->when($statusAktif, fn ($q) => $q->where('status', $statusAktif->value))
+            ->when($statusAktif, fn($q) => $q->where('status', $statusAktif->value))
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -92,7 +92,9 @@ class PengajuanController extends Controller
             $this->pesan(),
             $this->atribut($template)
         );
-        $anggota = $this->ambilAnggota($request, $mahasiswa);
+        $anggota = $template->perluAnggota()
+            ? $this->ambilAnggota($request, $mahasiswa)
+            : [];
 
         $pengajuan = DB::transaction(function () use ($request, $template, $mahasiswa, $anggota, $ajukan) {
             $pengajuan = Pengajuan::create([
@@ -125,7 +127,7 @@ class PengajuanController extends Controller
             ->with('success', $ajukan ? 'Pengajuan berhasil dikirim ke operator.' : 'Draft berhasil disimpan.');
     }
 
-        public function edit(Pengajuan $pengajuan)
+    public function edit(Pengajuan $pengajuan)
     {
         $this->izinkanEdit($pengajuan);
 
@@ -151,7 +153,9 @@ class PengajuanController extends Controller
             $this->pesan(),
             $this->atribut($template)
         );
-        $anggota = $this->ambilAnggota($request, $mahasiswa);
+        $anggota = $template->perluAnggota()
+            ? $this->ambilAnggota($request, $mahasiswa)
+            : [];
 
         DB::transaction(function () use ($request, $template, $mahasiswa, $anggota, $ajukan, $pengajuan) {
             $this->simpanIsi($pengajuan, $template, $request, $mahasiswa, $anggota);
@@ -161,7 +165,7 @@ class PengajuanController extends Controller
             }
         });
 
-        
+
         $asal = in_array($request->query('dari'), ['dashboard', 'notifikasi'], true)
             ? $request->query('dari')
             : null;
@@ -183,7 +187,7 @@ class PengajuanController extends Controller
     private function templateAktif()
     {
         return TemplateSurat::where('is_active', true)
-            ->whereHas('jenisSurat', fn ($q) => $q->where('is_active', true))
+            ->whereHas('jenisSurat', fn($q) => $q->where('is_active', true))
             ->with(['fields', 'jenisSurat']);
     }
 
@@ -228,7 +232,7 @@ class PengajuanController extends Controller
                 $jenis[] = 'after_or_equal:isian.tanggal_mulai';
             }
 
-$aturan["isian.{$f->key}"] = array_merge($dasar, $jenis);
+            $aturan["isian.{$f->key}"] = array_merge($dasar, $jenis);
         }
 
         return $aturan;

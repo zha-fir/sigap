@@ -30,16 +30,17 @@
                 </div>
 
                 <h2 class="h6 text-muted mt-2 mb-3">Proses surat</h2>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label for="estimasi_proses_hari" class="form-label">Estimasi lama proses</label>
-                        <div class="input-group has-validation">
-                            <input type="number" id="estimasi_proses_hari" name="estimasi_proses_hari"
-                                   min="1" max="30"
-                                   value="{{ old('estimasi_proses_hari', $nilai['estimasi_proses_hari'] ?? '') }}"
-                                   class="form-control @error('estimasi_proses_hari') is-invalid @enderror" required>
-                            <span class="input-group-text">hari kerja</span>
-                            @error('estimasi_proses_hari') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="estimasi_proses_hari" class="form-label">Estimasi lama proses</label>
+                            <div class="input-group has-validation">
+                                <input type="number" id="estimasi_proses_hari" name="estimasi_proses_hari"
+                                    min="1" max="30"
+                                    value="{{ old('estimasi_proses_hari', $nilai['estimasi_proses_hari'] ?? '') }}"
+                                    class="form-control @error('estimasi_proses_hari') is-invalid @enderror" required>
+                                <span class="input-group-text">hari kerja</span>
+                                @error('estimasi_proses_hari') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
                         </div>
                     </div>
                     <div class="col-md-6 mb-3">

@@ -58,7 +58,6 @@ class DashboardController extends Controller
             'jam_mulai'   => Pengaturan::ambil('jam_kerja_mulai', '08:00'),
             'jam_selesai' => Pengaturan::ambil('jam_kerja_selesai', '15:00'),
             'estimasi'    => Pengaturan::ambil('estimasi_proses_hari', 3),
-            'batas'       => Pengaturan::ambil('batas_pengambilan_hari', 7),
         ];
 
         return view('admin.dashboard', compact(

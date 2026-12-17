@@ -59,6 +59,7 @@
         </div>
     </div>
 
+    @if ($template->perluAnggota())
     <div class="card mb-3">
         <div class="card-header fw-semibold">Anggota Kelompok</div>
         <div class="card-body">
@@ -82,6 +83,7 @@
             </button>
         </div>
     </div>
+    @endif
 
     <div class="card mb-3">
         <div class="card-header fw-semibold">Lampiran (opsional)</div>
@@ -111,6 +113,7 @@
     </div>
 </form>
 
+@if ($template->perluAnggota())
 <template id="anggota-template">
     @include('mahasiswa.partials.baris-anggota', ['i' => '__INDEX__', 'a' => []])
 </template>
@@ -133,3 +136,4 @@
         });
     })();
 </script>
+@endif
