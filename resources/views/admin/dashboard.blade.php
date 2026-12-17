@@ -193,10 +193,6 @@
                         <span>Estimasi proses</span>
                         <span>{{ $layanan['estimasi'] }} hari kerja</span>
                     </li>
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span>Batas pengambilan surat</span>
-                        <span>{{ $layanan['batas'] }} hari</span>
-                    </li>
                 </ul>
             </div>
         </div>

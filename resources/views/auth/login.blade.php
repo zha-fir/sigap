@@ -51,13 +51,13 @@
         ['ikon' => 'bi-person-plus',   'teks' => 'Daftar dan masuk'],
         ['ikon' => 'bi-pencil-square', 'teks' => 'Isi pengajuan'],
         ['ikon' => 'bi-patch-check',   'teks' => 'Diperiksa dan disetujui'],
-        ['ikon' => 'bi-printer',       'teks' => 'Cetak surat'],
+        ['ikon' => 'bi-printer', 'teks' => 'Cetak surat sendiri'],
     ];
 
     $info = [
-        ['ikon' => 'bi-clock',           'label' => 'Jam layanan',       'nilai' => $layanan['jam_mulai'] . ' - ' . $layanan['jam_selesai']],
-        ['ikon' => 'bi-hourglass-split', 'label' => 'Estimasi proses',   'nilai' => $layanan['estimasi'] . ' hari kerja'],
-        ['ikon' => 'bi-calendar-check',  'label' => 'Batas ambil surat', 'nilai' => $layanan['batas'] . ' hari'],
+        ['ikon' => 'bi-clock',           'label' => 'Jam layanan',     'nilai' => $layanan['jam_mulai'] . ' - ' . $layanan['jam_selesai']],
+        ['ikon' => 'bi-hourglass-split', 'label' => 'Estimasi proses', 'nilai' => $layanan['estimasi'] . ' hari kerja'],
+        ['ikon' => 'bi-printer',         'label' => 'Cetak surat',     'nilai' => 'Mandiri oleh mahasiswa'],
     ];
 @endphp
 

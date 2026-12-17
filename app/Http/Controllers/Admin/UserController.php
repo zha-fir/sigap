@@ -93,7 +93,7 @@ class UserController extends Controller
 
         DB::transaction(function () use ($data, $user) {
             $user->name  = $data['name'];
-            $user->email = $data['email'];
+            $user->email = $data['email'];  
 
             // password hanya diganti jika diisi
             if (! empty($data['password'])) {
@@ -117,7 +117,7 @@ class UserController extends Controller
     {
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun sendiri.');
-        }
+        }       
 
         $user->update(['is_active' => ! $user->is_active]);
 

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Pengaturan;
-use App\Models\TemplateSurat;  
+use App\Models\TemplateSurat;
 
 class LoginController extends Controller
 {
@@ -15,7 +15,7 @@ class LoginController extends Controller
     {
         $templates = TemplateSurat::with(['jenisSurat', 'fields'])
             ->where('is_active', true)
-            ->whereHas('jenisSurat', fn ($q) => $q->where('is_active', true))
+            ->whereHas('jenisSurat', fn($q) => $q->where('is_active', true))
             ->orderBy('nama')
             ->get();
 
@@ -23,7 +23,6 @@ class LoginController extends Controller
             'jam_mulai'   => Pengaturan::ambil('jam_kerja_mulai', '08:00'),
             'jam_selesai' => Pengaturan::ambil('jam_kerja_selesai', '15:00'),
             'estimasi'    => Pengaturan::ambil('estimasi_proses_hari', 3),
-            'batas'       => Pengaturan::ambil('batas_pengambilan_hari', 7),
         ];
 
         return view('auth.login', compact('templates', 'layanan'));
