@@ -1,109 +1,216 @@
 @extends('layouts.app')
-
 @section('title', 'Arsip Surat')
-
 @section('content')
 
 <div class="mb-3">
     <h1 class="h4 mb-1">Arsip Surat</h1>
     <p class="text-muted small mb-0">
-        Arsip surat resmi yang telah selesai dan diterima mahasiswa.
-        Kategori surat mengikuti data Jenis Surat dari Admin.
+        Arsip surat yang selesai dan sudah diserahkan
+        kepada mahasiswa.
     </p>
 </div>
 
-<form method="GET"
-      action="{{ route('operator.arsip.index') }}"
-      class="row g-2 align-items-end mb-3">
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="GET"
+              action="{{ route('operator.arsip.index') }}"
+              class="row g-3 align-items-end">
 
-    <div class="col-md-4">
-        <label for="jenis_surat_id"
-               class="form-label small fw-semibold">
-            Jenis Surat
-        </label>
+            <div class="col-lg-4">
+                <label class="form-label" for="cari">
+                    Nama, NIM, Nomor Surat / Antrian
+                </label>
+                <input class="form-control"
+                       type="search"
+                       id="cari"
+                       name="cari"
+                       value="{{ request('cari') }}"
+                       placeholder="Ketik kata kunci...">
+            </div>
 
-        <select name="jenis_surat_id"
-                id="jenis_surat_id"
-                class="form-select">
+            <div class="col-md-4 col-lg-4">
+                <label class="form-label" for="program_studi_id">
+                    Program Studi
+                </label>
+                <select class="form-select"
+                        id="program_studi_id"
+                        name="program_studi_id">
 
-            <option value="">
-                Semua Jenis Surat
-            </option>
+                    <option value="">Semua Prodi</option>
 
-            @foreach($jenisSurats as $jenis)
-                <option value="{{ $jenis->id }}"
-                    @selected((string)$jenisSuratId === (string)$jenis->id)>
+                    @foreach($programStudis as $prodi)
+                        <option value="{{ $prodi->id }}"
+                            @selected((string) request('program_studi_id') === (string) $prodi->id)>
+                            {{ $prodi->kode }} - {{ $prodi->nama }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-                    {{ $jenis->kode }} - {{ $jenis->nama }}
-                    ({{ $jenis->jumlah_arsip }})
+            <div class="col-md-4 col-lg-4">
+                <label class="form-label" for="jenis_surat_id">
+                    Jenis Surat
+                </label>
+                <select class="form-select"
+                        id="jenis_surat_id"
+                        name="jenis_surat_id">
 
-                    @if(!$jenis->is_active)
-                        - Nonaktif
-                    @endif
+                    <option value="">Semua Jenis Surat</option>
 
-                </option>
-            @endforeach
+                    @foreach($jenisSurats as $jenis)
+                        <option value="{{ $jenis->id }}"
+                            @selected((string) request('jenis_surat_id') === (string) $jenis->id)>
+                            {{ $jenis->kode }} -
+                            {{ $jenis->nama }}
+                            ({{ $jenis->jumlah_arsip }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
 
-        </select>
-    </div>
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label" for="tanggal_dari">
+                    Tanggal Selesai — Dari
+                </label>
+                <input class="form-control"
+                       type="date"
+                       id="tanggal_dari"
+                       name="tanggal_dari"
+                       value="{{ request('tanggal_dari') }}">
+            </div>
 
-    <div class="col-md-5">
-        <label for="cari"
-               class="form-label small fw-semibold">
-            Pencarian
-        </label>
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label" for="tanggal_sampai">
+                    Tanggal Selesai — Sampai
+                </label>
+                <input class="form-control"
+                       type="date"
+                       id="tanggal_sampai"
+                       name="tanggal_sampai"
+                       value="{{ request('tanggal_sampai') }}">
+            </div>
 
-        <input type="text"
-               name="cari"
-               id="cari"
-               value="{{ $cari }}"
-               class="form-control"
-               placeholder="Nomor surat, nama, NIM, atau jenis surat">
-    </div>
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label" for="urut">
+                    Urutan
+                </label>
+                <select class="form-select"
+                        id="urut"
+                        name="urut">
 
-    <div class="col-md-3">
-        <div class="d-flex gap-2">
+                    <option value="terbaru"
+                        @selected($urut === 'terbaru')>
+                        Terbaru Selesai
+                    </option>
 
-            <button type="submit"
-                    class="btn btn-primary">
-                <i class="bi bi-search me-1"></i>
-                Cari
-            </button>
+                    <option value="terlama"
+                        @selected($urut === 'terlama')>
+                        Terlama Selesai
+                    </option>
 
-            <a href="{{ route('operator.arsip.index') }}"
-               class="btn btn-outline-secondary">
-                Reset
+                    <option value="nama_az"
+                        @selected($urut === 'nama_az')>
+                        Nama A-Z
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <label class="form-label" for="per_halaman">
+                    Jumlah Baris
+                </label>
+                <select class="form-select"
+                        id="per_halaman"
+                        name="per_halaman">
+
+                    @foreach([10, 25, 50] as $jumlah)
+                        <option value="{{ $jumlah }}"
+                            @selected($perHalaman === $jumlah)>
+                            {{ $jumlah }} per halaman
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-12 d-flex gap-2 flex-wrap align-items-center">
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-search me-1"></i>
+                    Terapkan Filter
+                </button>
+
+                <a class="btn btn-outline-secondary"
+                   href="{{ route('operator.arsip.index') }}">
+                    Reset
+                </a>
+
+                <span class="small text-muted ms-auto">
+                    Tanggal selesai mengikuti WITA
+                </span>
+            </div>
+        </form>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <span class="small text-muted">
+                Cari cepat:
+            </span>
+
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ route('operator.arsip.index', array_merge(
+                    request()->except(['tanggal_dari','tanggal_sampai','page']),
+                    [
+                        'tanggal_dari' => now('Asia/Makassar')->toDateString(),
+                        'tanggal_sampai' => now('Asia/Makassar')->toDateString()
+                    ]
+               )) }}">
+                Hari Ini
             </a>
 
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ route('operator.arsip.index', array_merge(
+                    request()->except(['tanggal_dari','tanggal_sampai','page']),
+                    [
+                        'tanggal_dari' => now('Asia/Makassar')->subDays(6)->toDateString(),
+                        'tanggal_sampai' => now('Asia/Makassar')->toDateString()
+                    ]
+               )) }}">
+                7 Hari Terakhir
+            </a>
+
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ route('operator.arsip.index', array_merge(
+                    request()->except(['tanggal_dari','tanggal_sampai','page']),
+                    [
+                        'tanggal_dari' => now('Asia/Makassar')->startOfMonth()->toDateString(),
+                        'tanggal_sampai' => now('Asia/Makassar')->toDateString()
+                    ]
+               )) }}">
+                Bulan Ini
+            </a>
         </div>
     </div>
+</div>
 
-</form>
-
-<div class="card border-0 shadow-sm">
-
-    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="fw-semibold">
-            Daftar Arsip Surat
+            Hasil Arsip Surat
         </span>
 
         <span class="badge text-bg-secondary">
-            {{ $pengajuans->total() }} Surat
+            {{ $pengajuans->total() }} surat
         </span>
-
     </div>
 
     <div class="table-responsive">
-
         <table class="table table-hover align-middle mb-0">
-
             <thead class="table-light">
                 <tr>
                     <th>No</th>
+                    <th>Nomor Antrian</th>
                     <th>Nomor Surat</th>
-                    <th>Kategori / Jenis Surat</th>
                     <th>Mahasiswa</th>
+                    <th>Prodi</th>
+                    <th>Jenis Surat</th>
                     <th>Tanggal Selesai</th>
                     <th>Status</th>
                     <th class="text-end">Aksi</th>
@@ -111,55 +218,46 @@
             </thead>
 
             <tbody>
-
                 @forelse($pengajuans as $item)
-
                     <tr>
-
                         <td>
                             {{ $pengajuans->firstItem() + $loop->index }}
                         </td>
 
-                        <td class="text-nowrap fw-semibold">
-                            {{ $item->surat?->nomor_surat ?? '-' }}
+                        <td class="fw-semibold text-nowrap">
+                            {{ $item->kode_tiket }}
                         </td>
 
-                        <td>
-
-                            <div class="d-flex align-items-start gap-2">
-
-                                @if($item->jenisSurat)
-                                    <span class="badge text-bg-light border text-dark">
-                                        {{ $item->jenisSurat->kode }}
-                                    </span>
-                                @endif
-
-                                <div>
-                                    <div class="fw-semibold">
-                                        {{ $item->jenisSurat?->nama ?? '-' }}
-                                    </div>
-
-                                    @if($item->jenisSurat?->deskripsi)
-                                        <small class="text-muted">
-                                            {{ $item->jenisSurat->deskripsi }}
-                                        </small>
-                                    @endif
-                                </div>
-
-                            </div>
-
+                        <td class="text-nowrap">
+                            {{ $item->surat?->nomor_surat ?? '-' }}
                         </td>
 
                         <td>
                             {{ $item->mahasiswa?->user?->name ?? '-' }}
 
-                            <small class="d-block text-muted">
+                            <small class="text-muted d-block">
                                 {{ $item->mahasiswa?->nim ?? '-' }}
                             </small>
                         </td>
 
+                        <td>
+                            {{ $item->mahasiswa?->programStudi?->kode ?? '-' }}
+                        </td>
+
+                        <td>
+                            @if($item->jenisSurat)
+                                <span class="badge text-bg-light border text-dark">
+                                    {{ $item->jenisSurat->kode }}
+                                </span>
+                            @endif
+
+                            {{ $item->jenisSurat?->nama ?? '-' }}
+                        </td>
+
                         <td class="text-nowrap">
-                            {{ $item->riwayats->last()?->created_at?->format('d-m-Y') ?? '-' }}
+                            {{ $item->selesai_pada
+                                ? \Carbon\Carbon::parse($item->selesai_pada, 'UTC')->timezone('Asia/Makassar')->format('d-m-Y')
+                                : '-' }}
                         </td>
 
                         <td>
@@ -169,55 +267,30 @@
                         </td>
 
                         <td class="text-end">
-
-                            @if(\Illuminate\Support\Facades\Route::has('operator.surat.pratinjau'))
-
-                                <a href="{{ route('operator.surat.pratinjau', $item->id) }}"
-                                   class="btn btn-sm btn-outline-primary text-nowrap">
-
-                                    <i class="bi bi-file-earmark-text me-1"></i>
-                                    Lihat Surat
-
-                                </a>
-
-                            @else
-
-                                <a href="{{ route('operator.pengajuan.show', $item->id) }}"
-                                   class="btn btn-sm btn-outline-primary text-nowrap">
-
-                                    <i class="bi bi-eye me-1"></i>
-                                    Detail
-
-                                </a>
-
-                            @endif
-
+                            <a class="btn btn-sm btn-outline-primary text-nowrap"
+                               href="{{ route('operator.surat.pratinjau', $item->id) }}">
+                                <i class="bi bi-file-earmark-text me-1"></i>
+                                Lihat Surat
+                            </a>
                         </td>
-
                     </tr>
-
                 @empty
-
                     <tr>
-                        <td colspan="7"
-                            class="text-center text-muted py-5">
-
-                            <i class="bi bi-archive fs-3 d-block mb-2"></i>
-
-                            Belum ada surat selesai
-                            pada jenis surat yang dipilih.
-
+                        <td colspan="9"
+                            class="text-center text-muted py-4">
+                            Belum ada arsip yang cocok.
                         </td>
                     </tr>
-
                 @endforelse
-
             </tbody>
-
         </table>
-
     </div>
 
+    <div class="card-footer bg-white small text-muted">
+        Menampilkan
+        {{ $pengajuans->firstItem() ?? 0 }}–{{ $pengajuans->lastItem() ?? 0 }}
+        dari {{ $pengajuans->total() }} surat
+    </div>
 </div>
 
 @if($pengajuans->hasPages())
