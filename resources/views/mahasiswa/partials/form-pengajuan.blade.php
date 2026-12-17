@@ -85,23 +85,6 @@
     </div>
     @endif
 
-    <div class="card mb-3">
-        <div class="card-header fw-semibold">Lampiran (opsional)</div>
-        <div class="card-body">
-            <input type="file" name="lampiran[]" multiple
-                   class="form-control @if ($errors->has('lampiran') || $errors->has('lampiran.*')) is-invalid @endif">
-            <div class="form-text">Maksimal 5 file, masing-masing 2 MB. Format: PDF, JPG, PNG, DOC, DOCX.</div>
-            @foreach (collect($errors->get('lampiran.*'))->flatten()->merge($errors->get('lampiran')) as $pesan)
-                <div class="text-danger small">{{ $pesan }}</div>
-            @endforeach
-            @isset($pengajuan)
-                @if ($pengajuan->lampirans->isNotEmpty())
-                    <div class="form-text mt-2">Lampiran yang sudah ada tetap tersimpan; file baru akan ditambahkan.</div>
-                @endif
-            @endisset
-        </div>
-    </div>
-
     <div class="d-flex gap-2 mb-4">
         {{-- BARU: Batal kembali ke dashboard kalau dibuka dari dashboard --}}
         <a href="{{ request('dari') === 'dashboard' ? route('mahasiswa.dashboard') : route('mahasiswa.pengajuan.index') }}" class="btn btn-outline-secondary">Batal</a>
