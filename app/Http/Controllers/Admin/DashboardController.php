@@ -120,7 +120,7 @@ class DashboardController extends Controller
 
         // Pengajuan yang melewati estimasi proses
         $estimasi  = (int) Pengaturan::ambil('estimasi_proses_hari', 3);
-        $terlambat = Pengajuan::whereIn('status', ['diajukan', 'diproses'])
+        $terlambat = Pengajuan::whereIn('status', ['diajukan', 'sudah_diperbaiki', 'diproses'])
             ->where('diajukan_at', '<', now()->subDays($estimasi))
             ->count();
 

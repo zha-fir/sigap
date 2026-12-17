@@ -45,6 +45,18 @@ class Pengajuan extends Model
         return $this->data->pluck('value', 'key')->all();
     }
 
+    // Label nomor antrian untuk tampilan semua role.
+    // Data lama/draft yang belum punya nomor antrian menampilkan kode tiket.
+    public function labelAntrian(): string
+    {
+        if ($this->nomor_antrian && $this->antrian_tanggal) {
+            return 'Antrian ' . str_pad($this->nomor_antrian, 3, '0', STR_PAD_LEFT)
+                . ' · ' . $this->antrian_tanggal->format('d/m/Y');
+        }
+
+        return $this->kode_tiket;
+    }
+
     public function notifikasis(): HasMany
     {
         return $this->hasMany(Notifikasi::class);

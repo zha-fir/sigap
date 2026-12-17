@@ -30,8 +30,8 @@
 
             <div class="row g-3">
                 <div class="col-md-6">
-                    <small class="text-muted">Kode Tiket</small>
-                    <div class="fw-semibold">{{ $pengajuan->kode_tiket }}</div>
+                    <small class="text-muted">Nomor Antrian</small>
+                    <div class="fw-semibold">{{ $pengajuan->labelAntrian() }}</div>
                 </div>
 
                 <div class="col-md-6">

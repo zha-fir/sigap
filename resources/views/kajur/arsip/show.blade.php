@@ -41,8 +41,8 @@
                 </div>
 
                 <div class="col-md-4">
-                    <small class="text-muted">Kode Tiket</small>
-                    <div class="fw-semibold">{{ $pengajuan->kode_tiket }}</div>
+                    <small class="text-muted">Nomor Antrian</small>
+                    <div class="fw-semibold">{{ $pengajuan->labelAntrian() }}</div>
                 </div>
 
                 <div class="col-md-4">

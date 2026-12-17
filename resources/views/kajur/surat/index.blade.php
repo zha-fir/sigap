@@ -110,7 +110,7 @@
                         name="cari"
                         value="{{ $cari }}"
                         class="form-control"
-                        placeholder="Cari kode, nama, atau NIM..."
+                        placeholder="Cari nomor antrian, nama, atau NIM..."
                     >
 
                     <button class="btn text-white"
@@ -156,7 +156,7 @@
                                 <td>
                                     <div class="d-flex align-items-center flex-wrap gap-1">
                                         <span class="{{ $belumDilihat ? 'fw-bold text-danger' : 'fw-semibold' }}">
-                                            {{ $pengajuan->kode_tiket }}
+                                            {{ $pengajuan->labelAntrian() }}
                                         </span>
 
                                         @if ($belumDilihat)
