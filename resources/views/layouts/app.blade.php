@@ -1,140 +1,248 @@
+@php
+    $pengguna = auth()->user();
+    $roleAktif = $pengguna->role->value;
+
+    // Data notifikasi topbar: hanya memakai data yang sudah tersedia di sistem.
+    $notifTotal = 0;
+    $notifMahasiswa = null;
+    $notifKajur = collect();
+
+    if ($roleAktif === 'mahasiswa') {
+        $notifMahasiswa = \App\Http\Controllers\Mahasiswa\NotifikasiController::ringkasan();
+        $notifTotal = (int) $notifMahasiswa['total'];
+    } elseif ($roleAktif === 'kajur') {
+        $notifKajur = \App\Models\Notifikasi::where('user_id', $pengguna->id)
+            ->whereNotNull('pengajuan_id')
+            ->latest()
+            ->take(8)
+            ->get();
+        $notifTotal = \App\Models\Notifikasi::where('user_id', $pengguna->id)
+            ->whereNotNull('pengajuan_id')
+            ->whereNull('read_at')
+            ->count();
+    }
+
+    $kataNama = preg_split('/\s+/', trim((string) $pengguna->name), -1, PREG_SPLIT_NO_EMPTY);
+    $inisial = '';
+    foreach (array_slice($kataNama ?: ['?'], 0, 2) as $kata) {
+        $inisial .= mb_strtoupper(mb_substr($kata, 0, 1));
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') | {{ config('app.name') }}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title') | SIGAP UNG</title>
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
-        .sidebar-aside {
-            width: 265px;
-            min-height: 100vh;
-            background: #0f172a;
-        }
-        .sidebar-nav .nav-link {
-            color: #cbd5e1;
-            border-radius: 10px;
-            padding: 0.6rem 0.85rem;
-            font-size: 0.925rem;
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-        .sidebar-nav .nav-link:hover {
-            background-color: rgba(255, 255, 255, 0.08);
-            color: #ffffff;
-        }
-        .sidebar-nav .nav-link.active {
-            background-color: #0d9488;
-            color: #ffffff;
-            font-weight: 600;
-        }
-        .sidebar-nav .nav-link .chevron-icon {
-            transition: transform 0.2s ease;
-        }
-        .sidebar-nav .nav-link[aria-expanded="true"] .chevron-icon {
-            transform: rotate(180deg);
-        }
-        .sidebar-submenu {
-            margin-left: 0.85rem;
-            padding-left: 0.65rem;
-            border-left: 1px solid rgba(148, 163, 184, 0.25);
-        }
-        .sidebar-submenu .nav-link {
-            padding: 0.45rem 0.7rem;
-            font-size: 0.84rem;
-            line-height: 1.35;
-            color: #94a3b8;
-            border-radius: 8px;
-        }
-        .sidebar-submenu .nav-link:hover {
-            background-color: rgba(255, 255, 255, 0.06);
-            color: #f8fafc;
-        }
-        .sidebar-submenu .nav-link.submenu-active {
-            background-color: rgba(13, 148, 136, 0.2);
-            color: #5eead4;
-            font-weight: 600;
-        }
-        .tabel-anggota {
-            border-collapse: collapse;
-            width: 100%;
-            margin: 12px 0;
-        }
-        .tabel-anggota th,
-        .tabel-anggota td {
-            border: 1px solid #cbd5e1;
-            padding: 6px 10px;
-        }
-        .tabel-anggota th {
-            background-color: #f8fafc;
-        }
-        html, body { height: 100%; }
-        body { overflow: hidden; }   /* halaman tidak ikut scroll */
-
-        .app-wrapper { display: flex; height: 100vh; }
-
-        .app-sidebar { width: 240px; flex-shrink: 0; height: 100vh; overflow-y: auto; }
-
-        .app-content { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
-        .app-topbar  { flex-shrink: 0; }
-        .app-main    { flex: 1; overflow-y: auto; min-height: 0; }
-        .sidebar {
-            width: 230px;
-        }
-    </style>
+    <link href="{{ asset('css/sigap.css') }}" rel="stylesheet">
+    @stack('styles')
 </head>
-<body class="bg-light">
-    <div class="app-wrapper">
+<body class="app-body">
+    <div class="app-shell" id="appShell">
 
-        {{-- SIDEBAR (menu di kiri) --}}
-        <aside class="app-sidebar bg-dark text-white p-3"
-               style="width: 240px; min-width: 240px; min-height: 100vh;">
-            <div class="fs-5 fw-bold mb-4 pb-2 border-bottom">
-                <i class="bi bi-envelope-paper me-3"></i>SIGAP
+        {{-- SIDEBAR --}}
+        <aside class="app-sidebar" id="appSidebar" aria-label="Navigasi utama">
+            <a href="{{ route($pengguna->role->dashboardRoute()) }}" class="sidebar-brand">
+                <img src="/images/logo-ung.png" alt="Logo Universitas Negeri Gorontalo" class="sidebar-brand-logo">
+                <span class="sidebar-brand-text">
+                    <span class="sidebar-brand-name">SIGAP</span>
+                    <span class="sidebar-brand-sub">Universitas Negeri Gorontalo</span>
+                </span>
+            </a>
+
+            <div class="sidebar-scroll">
+                @include('layouts.sidebar.' . $roleAktif)
             </div>
-            @include('layouts.sidebar.' . auth()->user()->role->value)
+
+            <div class="sidebar-footer d-none d-lg-block">
+                <button type="button" class="sidebar-collapse-btn" data-sidebar-toggle
+                        aria-label="Perkecil atau perbesar sidebar">
+                    <i class="bi bi-chevron-double-left"></i>
+                    <span class="sidebar-collapse-label">Perkecil sidebar</span>
+                </button>
+            </div>
         </aside>
 
-        {{-- KONTEN (kanan) --}}
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        {{-- KONTEN --}}
         <div class="app-content">
 
-            {{-- Bagian atas: nama pengguna + tombol keluar --}}
-            <nav class="app-topbar navbar bg-white border-bottom px-3">
-                <span class="ms-auto me-3">
-                    <strong>{{ auth()->user()->name }}</strong>
-                    <small class="text-muted">({{ auth()->user()->role->label() }})</small>
-                </span>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="btn btn-sm btn-outline-danger">Keluar</button>
-                </form>
-            </nav>
+            {{-- TOPBAR --}}
+            <header class="app-topbar">
+                <button type="button" class="topbar-icon-btn" data-sidebar-toggle aria-label="Buka atau tutup menu">
+                    <i class="bi bi-list"></i>
+                </button>
 
-            {{-- Isi halaman --}}
-            <main class="app-main p-4">
+                <div class="topbar-title-wrap">
+                    <span class="topbar-eyebrow">SIGAP &middot; UNG</span>
+                    <span class="topbar-title">@yield('title')</span>
+                </div>
+
+                <div class="topbar-actions">
+
+                    @if ($roleAktif === 'mahasiswa' && $notifMahasiswa !== null)
+                        {{-- NOTIFIKASI (terpisah dari profil) --}}
+                        <div class="dropdown topbar-bell">
+                            <button type="button" class="topbar-icon-btn" data-bs-toggle="dropdown"
+                                    data-bs-popper-config='{"strategy":"fixed"}'
+                                    aria-expanded="false" aria-label="Notifikasi">
+                                <i class="bi bi-bell"></i>
+                                @if ($notifTotal > 0)
+                                    <span class="topbar-bell-badge">{{ $notifTotal > 99 ? '99+' : $notifTotal }}</span>
+                                @endif
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end sigap-dropdown-notif">
+                                <div class="sigap-dropdown-head">
+                                    <span>Notifikasi</span>
+                                    <a href="{{ route('mahasiswa.notifikasi.index') }}">Lihat semua</a>
+                                </div>
+                                <div class="sigap-dropdown-body">
+                                    @php $adaNotif = false; @endphp
+                                    @foreach ($notifMahasiswa['per_status'] as $item)
+                                        @if ($item['jumlah'] > 0)
+                                            @php $adaNotif = true; @endphp
+                                            <a href="{{ route('mahasiswa.notifikasi.index', ['status' => $item['status']->value]) }}"
+                                               class="sigap-notif-item is-unread">
+                                                <span class="sigap-notif-dot"></span>
+                                                <span class="flex-grow-1">
+                                                    <span class="sigap-notif-title d-block">
+                                                        Status: {{ $item['status']->label() }}
+                                                    </span>
+                                                    <span class="sigap-notif-meta d-block">
+                                                        {{ $item['jumlah'] }} pengajuan dengan status ini
+                                                    </span>
+                                                </span>
+                                            </a>
+                                        @endif
+                                    @endforeach
+                                    @if (! $adaNotif)
+                                        <div class="sigap-dropdown-empty">
+                                            <i class="bi bi-bell-slash d-block mb-1 fs-5"></i>
+                                            Belum ada notifikasi baru.
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="sigap-dropdown-foot">
+                                    <a href="{{ route('mahasiswa.notifikasi.index') }}">Buka semua notifikasi</a>
+                                </div>
+                            </div>
+                        </div>
+                    @elseif ($roleAktif === 'kajur')
+                        <div class="dropdown topbar-bell">
+                            <button type="button" class="topbar-icon-btn" data-bs-toggle="dropdown"
+                                    data-bs-popper-config='{"strategy":"fixed"}'
+                                    aria-expanded="false" aria-label="Notifikasi">
+                                <i class="bi bi-bell"></i>
+                                @if ($notifTotal > 0)
+                                    <span class="topbar-bell-badge">{{ $notifTotal > 99 ? '99+' : $notifTotal }}</span>
+                                @endif
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end sigap-dropdown-notif">
+                                <div class="sigap-dropdown-head">
+                                    <span>Notifikasi Surat</span>
+                                    <a href="{{ route('kajur.surat.index') }}">Daftar surat</a>
+                                </div>
+                                <div class="sigap-dropdown-body">
+                                    @forelse ($notifKajur as $n)
+                                        <a href="{{ route('kajur.surat.index') }}"
+                                           class="sigap-notif-item {{ $n->read_at ? '' : 'is-unread' }}">
+                                            <span class="sigap-notif-dot {{ $n->read_at ? 'is-read' : '' }}"></span>
+                                            <span class="flex-grow-1">
+                                                <span class="sigap-notif-title d-block">{{ $n->judul }}</span>
+                                                <span class="sigap-notif-meta d-block">
+                                                    {{ $n->pesan }} &middot; {{ $n->created_at->diffForHumans() }}
+                                                </span>
+                                            </span>
+                                        </a>
+                                    @empty
+                                        <div class="sigap-dropdown-empty">
+                                            <i class="bi bi-bell-slash d-block mb-1 fs-5"></i>
+                                            Belum ada notifikasi.
+                                        </div>
+                                    @endforelse
+                                </div>
+                                <div class="sigap-dropdown-foot">
+                                    <a href="{{ route('kajur.surat.index') }}">Lihat daftar surat</a>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    <span class="topbar-divider d-none d-md-inline-block"></span>
+
+                    {{-- PROFIL --}}
+                    <div class="dropdown">
+                        <button type="button" class="topbar-profile" data-bs-toggle="dropdown"
+                                data-bs-popper-config='{"strategy":"fixed"}'
+                                aria-expanded="false" aria-label="Menu profil">
+                            <span class="topbar-avatar" aria-hidden="true">{{ $inisial }}</span>
+                            <span class="topbar-profile-text">
+                                <span class="topbar-profile-name">{{ $pengguna->name }}</span>
+                                <span class="topbar-profile-role">{{ $pengguna->role->label() }}</span>
+                            </span>
+                            <i class="bi bi-chevron-down small text-muted d-none d-md-inline"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end sigap-dropdown-profile">
+                            <div class="sigap-profile-head">
+                                <span class="topbar-avatar" aria-hidden="true">{{ $inisial }}</span>
+                                <span class="topbar-profile-text">
+                                    <span class="topbar-profile-name" title="{{ $pengguna->name }}">{{ $pengguna->name }}</span>
+                                    <span class="topbar-profile-role">{{ $pengguna->role->label() }}</span>
+                                </span>
+                            </div>
+                            <div class="sigap-profile-menu">
+                                @if ($roleAktif === 'mahasiswa')
+                                    <a class="dropdown-item" href="{{ route('mahasiswa.profil.edit') }}">
+                                        <i class="bi bi-person"></i>Profil saya
+                                    </a>
+                                    <a class="dropdown-item" href="{{ route('mahasiswa.notifikasi.index') }}">
+                                        <i class="bi bi-bell"></i>Notifikasi
+                                    </a>
+                                @else
+                                    <span class="dropdown-item-text small text-muted d-block px-2 pb-1">
+                                        {{ $pengguna->email }}
+                                    </span>
+                                @endif
+                                <div class="dropdown-divider my-1"></div>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-box-arrow-right"></i>Keluar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            {{-- ISI HALAMAN --}}
+            <main class="app-main">
                 @if (session('success'))
-                    <div class="alert alert-success">{{ session('success') }}</div>
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+                        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                    </div>
                 @endif
                 @if (session('error'))
-                    <div class="alert alert-danger">{{ session('error') }}</div>
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
+                        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                    </div>
                 @endif
                 @yield('content')
             </main>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script>
-        document.querySelectorAll('[data-toggle-password]').forEach(function (tombol) {
-            tombol.addEventListener('click', function () {
-                var input = document.querySelector(tombol.dataset.togglePassword);
-                var ikon  = tombol.querySelector('i');
-                var tampil = input.type === 'password';
-
-                input.type = tampil ? 'text' : 'password';
-                ikon.className = tampil ? 'bi bi-eye-slash' : 'bi bi-eye';
-            });
-        });
-    </script>
+    <script src="{{ asset('js/sigap.js') }}"></script>
+    @stack('scripts')
 </body>
 </html>

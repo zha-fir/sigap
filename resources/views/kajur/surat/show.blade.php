@@ -85,7 +85,7 @@
                 </div>
 
                 <i class="bi bi-file-earmark-text fs-3"
-                   style="color: #0d9488;"></i>
+                   style="color: #075985;"></i>
             </div>
 
             @if ($urlPdf)
@@ -136,7 +136,7 @@
 
                     <div class="d-flex align-items-center">
                         <i class="bi bi-file-earmark me-3 fs-4"
-                           style="color: #0d9488;"></i>
+                           style="color: #075985;"></i>
 
                         <div>
                             <div class="fw-semibold">

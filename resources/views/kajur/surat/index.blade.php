@@ -114,7 +114,7 @@
                     >
 
                     <button class="btn text-white"
-                            style="background: #0d9488;">
+                            style="background: #075985;">
                         <i class="bi bi-search"></i>
                     </button>
 
@@ -202,7 +202,7 @@
                                 <td class="text-center">
                                     <a href="{{ route('kajur.surat.show', $pengajuan) }}"
                                        class="btn btn-sm {{ $belumDilihat ? 'btn-danger' : 'text-white' }}"
-                                       @if (!$belumDilihat) style="background: #0d9488;" @endif>
+                                       @if (!$belumDilihat) style="background: #075985;" @endif>
                                         <i class="bi bi-eye me-1"></i>
                                         {{ $belumDilihat ? 'Buka Surat Baru' : 'Pratinjau' }}
                                     </a>

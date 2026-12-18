@@ -19,7 +19,7 @@
             </div>
 
             <span class="badge rounded-pill px-3 py-2 mt-3 mt-md-0"
-                  style="background: #ccfbf1; color: #0f766e;">
+                  style="background: #E0F2FE; color: #075985;">
                 <i class="bi bi-shield-check me-1"></i>
                 Pengaturan Akun
             </span>
@@ -94,7 +94,7 @@
                         @if ($pejabat->file_ttd)
                             <div>
                                 <span class="badge rounded-pill px-3 py-2"
-                                      style="background: #ccfbf1; color: #0f766e;">
+                                      style="background: #E0F2FE; color: #075985;">
                                     <i class="bi bi-check-circle-fill me-1"></i>
                                     Sudah Diunggah
                                 </span>
@@ -123,7 +123,7 @@
 
                     <div class="d-flex align-items-center mb-2">
                         <div class="rounded-3 p-3 me-3"
-                             style="background: #ccfbf1; color: #0d9488;">
+                             style="background: #E0F2FE; color: #075985;">
                             <i class="bi bi-pen fs-4"></i>
                         </div>
 
@@ -208,7 +208,7 @@
                         <div class="d-flex flex-wrap gap-2 mt-4">
                             <button type="submit"
                                     class="btn text-white px-4 py-2"
-                                    style="background: #0d9488; border-radius: 9px;">
+                                    style="background: #075985; border-radius: 9px;">
                                 <i class="bi bi-cloud-arrow-up me-2"></i>
                                 Simpan Tanda Tangan
                             </button>
@@ -228,7 +228,7 @@
         <div class="card-body p-3">
             <div class="d-flex align-items-start">
                 <i class="bi bi-info-circle-fill me-3 fs-4"
-                   style="color: #0d9488;"></i>
+                   style="color: #075985;"></i>
 
                 <div>
                     <h6 class="fw-bold mb-1">Informasi Penggunaan</h6>
