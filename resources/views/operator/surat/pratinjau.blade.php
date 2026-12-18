@@ -8,13 +8,16 @@
 
     <div>
         <h1 class="h4 mb-1">
-            Pemeriksaan Hasil Tanda Tangan
+            Pemeriksaan &amp; Cetak Surat
         </h1>
 
-        <p class="text-muted small mb-0">
-            {{ $pengajuan->kode_tiket }}
-            ·
-            {{ $pengajuan->mahasiswa?->user?->name ?? '-' }}
+        <p class="text-muted small mb-0 d-flex align-items-center gap-2 flex-wrap">
+            <span>
+                {{ $pengajuan->nomor_antrian ? 'Antrian #' . $pengajuan->nomor_antrian . ($pengajuan->antrian_tanggal ? ' (' . $pengajuan->antrian_tanggal->format('d-m-Y') . ')' : '') : $pengajuan->kode_tiket }}
+                ·
+                {{ $pengajuan->mahasiswa?->user?->name ?? '-' }}
+            </span>
+            <x-status-badge :status="$pengajuan->status" />
         </p>
     </div>
 
@@ -27,48 +30,10 @@
 </div>
 
 @if(!$ttdLengkap)
-    <div class="alert alert-warning">
+    <div class="alert alert-warning py-2 small">
         <i class="bi bi-exclamation-triangle me-1"></i>
-        Data atau gambar tanda tangan Kajur belum lengkap.
-        Periksa hasil surat dan koordinasikan dengan Kajur
-        sebelum meneruskannya kepada mahasiswa.
+        Data atau gambar tanda tangan Ketua Jurusan belum lengkap.
     </div>
-@endif
-
-@if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
-
-    <div class="alert alert-info">
-        <i class="bi bi-info-circle me-1"></i>
-        Surat telah ditandatangani Kajur.
-        Periksa nomor surat, isi, dan tanda tangan.
-        Jika sudah sesuai, teruskan surat kepada mahasiswa.
-    </div>
-
-@elseif($pengajuan->status === \App\StatusPengajuan::SiapDiambil)
-
-    <div class="alert alert-success">
-        <i class="bi bi-check-circle me-1"></i>
-        <strong>Surat Berhasil Diteruskan</strong>
-        <div class="small mt-1">
-            Surat telah tersedia pada akun mahasiswa.
-            Proses Operator sudah selesai.
-            Status akan berubah menjadi Selesai ketika
-            mahasiswa mengakses fitur Cetak Surat.
-        </div>
-    </div>
-
-@elseif($pengajuan->status === \App\StatusPengajuan::Selesai)
-
-    <div class="alert alert-success">
-        <i class="bi bi-check-circle-fill me-1"></i>
-        <strong>Surat Sudah Diambil Mahasiswa</strong>
-        <div class="small mt-1">
-            Mahasiswa telah menggunakan fitur Cetak Surat.
-            Pengajuan dinyatakan selesai dan surat telah
-            masuk ke Arsip Surat Operator.
-        </div>
-    </div>
-
 @endif
 
 <style>
@@ -116,11 +81,21 @@
 
 <div class="d-flex justify-content-end align-items-center flex-wrap gap-2 mb-3">
 
+    @if($ttdLengkap)
+        <a href="{{ route('operator.surat.cetak', $pengajuan->id) }}"
+           target="_blank"
+           rel="noopener"
+           class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-printer me-1"></i>
+            Cetak Surat
+        </a>
+    @endif
+
     @if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
 
         <form method="POST"
               action="{{ route('operator.surat.siap-diambil', $pengajuan->id) }}"
-              onsubmit="return confirm('Pastikan nomor surat, isi, dan tanda tangan sudah benar. Teruskan surat kepada mahasiswa?')">
+              onsubmit="return confirm('Pastikan surat sudah diperiksa dan dicetak. Tandai surat Siap Diambil agar mahasiswa datang mengambil ke jurusan?')">
 
             @csrf
 
@@ -128,8 +103,8 @@
                     class="btn btn-primary btn-sm"
                     @disabled(!$ttdLengkap)>
 
-                <i class="bi bi-send me-1"></i>
-                Teruskan ke Mahasiswa
+                <i class="bi bi-megaphone me-1"></i>
+                Siap Diambil
 
             </button>
 
@@ -137,15 +112,26 @@
 
     @elseif($pengajuan->status === \App\StatusPengajuan::SiapDiambil)
 
-        <span class="badge text-bg-success p-2">
-            <i class="bi bi-check-circle me-1"></i>
-            Sudah Diteruskan ke Mahasiswa
-        </span>
+        <form method="POST"
+              action="{{ route('operator.surat.selesai', $pengajuan->id) }}"
+              onsubmit="return confirm('Konfirmasi bahwa surat fisik sudah diambil oleh mahasiswa di jurusan?')">
+
+            @csrf
+
+            <button type="submit"
+                    class="btn btn-success btn-sm">
+
+                <i class="bi bi-check2-circle me-1"></i>
+                Tandai Selesai
+
+            </button>
+
+        </form>
 
     @elseif($pengajuan->status === \App\StatusPengajuan::Selesai)
 
         <a href="{{ route('operator.arsip.index') }}"
-           class="btn btn-outline-primary btn-sm">
+           class="btn btn-outline-secondary btn-sm">
 
             <i class="bi bi-archive me-1"></i>
             Kembali ke Arsip Surat
@@ -154,7 +140,7 @@
 
         <span class="badge text-bg-dark p-2">
             <i class="bi bi-check-circle me-1"></i>
-            Sudah Diambil
+            Selesai Diambil
         </span>
 
     @endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Operator;
 use App\Http\Controllers\Controller;
 use App\Models\Lampiran;
 use App\Models\Pengajuan;
+use App\Services\LayananHarianOperatorService;
 use App\Services\PengajuanStatusService;
 use App\StatusPengajuan;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class VerifikasiController extends Controller
         ])
             ->whereIn('status', [
                 StatusPengajuan::Diajukan->value,
+                StatusPengajuan::SudahDiperbaiki->value,
                 StatusPengajuan::Diproses->value,
                 StatusPengajuan::PerluRevisi->value
             ])
@@ -31,7 +33,7 @@ class VerifikasiController extends Controller
         return view('operator.verifikasi', compact('pengajuans'));
     }
 
-    public function show(Pengajuan $pengajuan)
+    public function show(Pengajuan $pengajuan, LayananHarianOperatorService $layanan)
     {
         abort_if(
             $pengajuan->status === StatusPengajuan::Draft,
@@ -49,23 +51,74 @@ class VerifikasiController extends Controller
             'riwayats.user'
         ]);
 
-        return view('operator.detail', compact('pengajuan'));
+        $ringkasanLayanan = $layanan->ringkasanHariIni();
+        $awalHariIniUtc = $ringkasanLayanan['tanggal']->utc();
+        $sudahDibukaHariIni = $pengajuan->dibuka_at !== null
+            && $pengajuan->dibuka_at->gte($awalHariIniUtc);
+
+        return view('operator.detail', compact(
+            'pengajuan',
+            'ringkasanLayanan',
+            'sudahDibukaHariIni'
+        ));
+    }
+
+    public function buka(
+        Pengajuan $pengajuan,
+        LayananHarianOperatorService $layanan
+    ) {
+        if (! in_array($pengajuan->status, [
+            StatusPengajuan::Diajukan,
+            StatusPengajuan::SudahDiperbaiki,
+        ], true)) {
+            return back()->withErrors([
+                'status' => 'Hanya pengajuan berstatus Diajukan atau Sudah Diperbaiki yang perlu dibuka.',
+            ]);
+        }
+
+        $layanan->bukaSatuPengajuan(auth()->user(), $pengajuan);
+
+        return back()->with('success', 'Pengajuan berhasil dibuka dalam antrian hari ini.');
     }
 
     public function terima(
         Pengajuan $pengajuan,
-        PengajuanStatusService $service
+        PengajuanStatusService $service,
+        LayananHarianOperatorService $layanan
     ) {
-        DB::transaction(function () use ($pengajuan, $service) {
+        $hariIni = $layanan->sekarang()->startOfDay();
+        $awalHariIniUtc = $hariIni->utc();
+
+        if (! $layanan->adalahHariLayanan($hariIni)) {
+            throw ValidationException::withMessages([
+                'status' => 'Hari ini bukan hari layanan aktif atau Operator sedang izin.',
+            ]);
+        }
+
+        DB::transaction(function () use ($pengajuan, $service, $awalHariIniUtc) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($data->status !== StatusPengajuan::Diajukan) {
+            if (! in_array($data->status, [
+                StatusPengajuan::Diajukan,
+                StatusPengajuan::SudahDiperbaiki,
+            ], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Pengajuan tidak dapat diterima.'
                 ]);
             }
+
+            if (! $data->dibuka_at || $data->dibuka_at->lt($awalHariIniUtc)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pengajuan belum dibuka dalam kuota antrian hari ini.'
+                ]);
+            }
+
+            $data->data()->update([
+                'perlu_revisi' => false,
+                'catatan_revisi' => null,
+            ]);
 
             $service->ubah(
                 $data,
@@ -74,25 +127,41 @@ class VerifikasiController extends Controller
             );
         });
 
-        return back()->with(
-            'success',
-            'Pengajuan berhasil diterima.'
-        );
+        return redirect()
+            ->route('operator.pengajuan.surat.edit', $pengajuan->id)
+            ->with(
+                'success',
+                'Pengajuan diterima. Silakan periksa surat dan kirim ke Kajur.'
+            );
     }
 
     public function revisi(
         Request $request,
         Pengajuan $pengajuan,
-        PengajuanStatusService $service
+        PengajuanStatusService $service,
+        LayananHarianOperatorService $layanan
     ) {
         $validated = $request->validate([
-            'catatan' => ['required', 'string', 'max:1000']
+            'catatan' => ['required', 'string', 'max:1000'],
+            'revisi_fields' => ['nullable', 'array'],
+            'revisi_fields.*.tandai' => ['nullable'],
+            'revisi_fields.*.catatan' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $hariIni = $layanan->sekarang()->startOfDay();
+        $awalHariIniUtc = $hariIni->utc();
+
+        if (! $layanan->adalahHariLayanan($hariIni)) {
+            throw ValidationException::withMessages([
+                'status' => 'Hari ini bukan hari layanan aktif atau Operator sedang izin.',
+            ]);
+        }
 
         DB::transaction(function () use (
             $pengajuan,
             $service,
-            $validated
+            $validated,
+            $awalHariIniUtc
         ) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
@@ -100,11 +169,54 @@ class VerifikasiController extends Controller
 
             if (!in_array($data->status, [
                 StatusPengajuan::Diajukan,
+                StatusPengajuan::SudahDiperbaiki,
                 StatusPengajuan::Diproses
             ], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Pengajuan tidak dapat direvisi.'
                 ]);
+            }
+
+            if (
+                $data->status !== StatusPengajuan::Diproses
+                && (! $data->dibuka_at || $data->dibuka_at->lt($awalHariIniUtc))
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pengajuan belum dibuka dalam kuota antrian hari ini.'
+                ]);
+            }
+
+            $fields = $data->data()->get();
+            $inputFields = (array) ($validated['revisi_fields'] ?? []);
+
+            if ($fields->isNotEmpty()) {
+                $terpilih = [];
+
+                foreach ($fields as $field) {
+                    $opsi = $inputFields[$field->id] ?? null;
+                    if (is_array($opsi) && !empty($opsi['tandai'])) {
+                        $catatanField = trim((string) ($opsi['catatan'] ?? ''));
+                        $terpilih[$field->id] = $catatanField !== '' ? $catatanField : null;
+                    }
+                }
+
+                if ($terpilih === []) {
+                    throw ValidationException::withMessages([
+                        'revisi_fields' => 'Tandai minimal satu bagian isian yang harus diperbaiki mahasiswa.'
+                    ]);
+                }
+
+                $data->data()->update([
+                    'perlu_revisi' => false,
+                    'catatan_revisi' => null,
+                ]);
+
+                foreach ($terpilih as $fieldId => $catatanField) {
+                    $data->data()->whereKey($fieldId)->update([
+                        'perlu_revisi' => true,
+                        'catatan_revisi' => $catatanField,
+                    ]);
+                }
             }
 
             $data->update([
@@ -129,16 +241,27 @@ class VerifikasiController extends Controller
     public function tolak(
         Request $request,
         Pengajuan $pengajuan,
-        PengajuanStatusService $service
+        PengajuanStatusService $service,
+        LayananHarianOperatorService $layanan
     ) {
         $validated = $request->validate([
             'alasan' => ['required', 'string', 'max:1000']
         ]);
 
+        $hariIni = $layanan->sekarang()->startOfDay();
+        $awalHariIniUtc = $hariIni->utc();
+
+        if (! $layanan->adalahHariLayanan($hariIni)) {
+            throw ValidationException::withMessages([
+                'status' => 'Hari ini bukan hari layanan aktif atau Operator sedang izin.',
+            ]);
+        }
+
         DB::transaction(function () use (
             $pengajuan,
             $service,
-            $validated
+            $validated,
+            $awalHariIniUtc
         ) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
@@ -146,10 +269,20 @@ class VerifikasiController extends Controller
 
             if (!in_array($data->status, [
                 StatusPengajuan::Diajukan,
+                StatusPengajuan::SudahDiperbaiki,
                 StatusPengajuan::Diproses
             ], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Pengajuan tidak dapat ditolak.'
+                ]);
+            }
+
+            if (
+                $data->status !== StatusPengajuan::Diproses
+                && (! $data->dibuka_at || $data->dibuka_at->lt($awalHariIniUtc))
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Pengajuan belum dibuka dalam kuota antrian hari ini.'
                 ]);
             }
 

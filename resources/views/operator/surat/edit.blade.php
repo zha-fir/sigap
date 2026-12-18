@@ -69,6 +69,22 @@
         user-select: none;
     }
 
+    .a4-sheet-editing .sigap-editable-nomor {
+        display: inline-block;
+        min-width: 140px;
+        border-bottom: 1.5px solid #0d6efd;
+        background-color: rgba(13, 110, 253, 0.08);
+        border-radius: 2px;
+        padding: 0 4px;
+        cursor: text;
+        outline: none;
+    }
+
+    .a4-sheet-editing .sigap-editable-nomor:empty::before {
+        content: "(kosong)";
+        color: #94a3b8;
+    }
+
     .a4-sheet-editing .sigap-locked-block {
         outline: 1px dashed rgba(100, 116, 139, 0.45);
         outline-offset: 2px;
@@ -83,7 +99,7 @@
     <div>
         <h1 class="h4 mb-1">Buat Surat</h1>
         <p class="text-muted small mb-0">
-            {{ $pengajuan->kode_tiket }} —
+            {{ $pengajuan->nomor_antrian ? 'Antrian #' . $pengajuan->nomor_antrian . ($pengajuan->antrian_tanggal ? ' (' . $pengajuan->antrian_tanggal->format('d-m-Y') . ')' : '') : $pengajuan->kode_tiket }} —
             {{ $pengajuan->mahasiswa?->user?->name ?? '-' }}
             ({{ $pengajuan->jenisSurat?->nama ?? '-' }})
         </p>
@@ -112,6 +128,8 @@
 
     @php
         $tanggalDefault = old('tanggal_surat', $pengajuan->surat?->tanggal_surat?->format('Y-m-d') ?? now()->format('Y-m-d'));
+        $nomorDefault = old('nomor_surat', $pengajuan->surat?->nomor_surat ?? '');
+        $nomorTerisi = trim((string) ($pengajuan->surat?->nomor_surat ?? '')) !== '';
     @endphp
 
     <div class="card border-0 shadow-sm">
@@ -129,7 +147,7 @@
 
             <small class="text-muted">
                 Tanggal Surat:
-                {{ ($pengajuan->surat?->tanggal_surat ?? now())->translatedFormat('d F Y') }}
+                {{ ($pengajuan->surat?->tanggal_surat ?? now())->copy()->locale('id')->translatedFormat('d F Y') }}
             </small>
         </div>
 
@@ -141,8 +159,19 @@
                     <span class="badge text-bg-primary">Mode Visual Dokumen</span>
                 </div>
 
-                <div class="d-flex align-items-center gap-2">
-                    <label for="toolbar-tanggal-surat" class="small text-muted mb-0 text-nowrap">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <label for="toolbar-nomor-surat" class="small text-muted mb-0 text-nowrap">
+                        Nomor Surat:
+                    </label>
+                    <input type="text"
+                           id="toolbar-nomor-surat"
+                           class="form-control form-control-sm"
+                           style="width: 220px;"
+                           maxlength="255"
+                           value="{{ $nomorDefault }}"
+                           placeholder="Ketik nomor surat...">
+
+                    <label for="toolbar-tanggal-surat" class="small text-muted mb-0 text-nowrap ms-2">
                         Tanggal Surat:
                     </label>
                     <input type="date"
@@ -214,7 +243,11 @@
         <div id="preview-footer"
              class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 px-3">
             <small class="text-muted">
-                Periksa isi surat sebelum mengirim ke Ketua Jurusan. Nomor surat dibuat otomatis saat dikirim.
+                @if($nomorTerisi)
+                    Periksa isi surat dan nomor surat sebelum mengirim ke Ketua Jurusan.
+                @else
+                    Simpan nomor surat manual terlebih dahulu sebelum mengirim ke Ketua Jurusan.
+                @endif
             </small>
 
             <div class="d-flex align-items-center gap-2 ms-auto">
@@ -229,6 +262,13 @@
                             class="btn btn-sm btn-secondary"
                             disabled
                             title="Belum ada Kajur aktif untuk menerima surat.">
+                        <i class="bi bi-send me-1"></i>Kirim ke Kajur
+                    </button>
+                @elseif(!$nomorTerisi)
+                    <button type="button"
+                            class="btn btn-sm btn-secondary"
+                            disabled
+                            title="Isi dan simpan nomor surat manual terlebih dahulu.">
                         <i class="bi bi-send me-1"></i>Kirim ke Kajur
                     </button>
                 @else
@@ -260,6 +300,7 @@
                   class="d-flex align-items-center gap-2 ms-auto m-0">
                 @csrf
                 <input type="hidden" name="tanggal_surat" id="input-tanggal-surat" value="{{ $tanggalDefault }}">
+                <input type="hidden" name="nomor_surat" id="input-nomor-surat" value="{{ $nomorDefault }}">
                 <input type="hidden" name="isi_surat" id="input-isi-surat">
 
                 <button type="button"
@@ -296,7 +337,9 @@
             var formSimpan    = document.getElementById('form-simpan-surat');
 
             var toolbarTanggal = document.getElementById('toolbar-tanggal-surat');
+            var toolbarNomor   = document.getElementById('toolbar-nomor-surat');
             var inputTanggal   = document.getElementById('input-tanggal-surat');
+            var inputNomor     = document.getElementById('input-nomor-surat');
             var inputIsiSurat  = document.getElementById('input-isi-surat');
 
             if (!editorSheet || !previewSheet || !formSimpan) {
@@ -305,6 +348,8 @@
 
             var htmlEditorAwal = editorSheet.innerHTML;
             var tanggalAwal    = toolbarTanggal ? toolbarTanggal.value : '';
+            var nomorAwal      = toolbarNomor ? toolbarNomor.value : '';
+            var placeholderKosongNomor = '(ketik nomor surat)';
             var bulanIndonesia = [
                 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
                 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -334,6 +379,33 @@
                     ph.remove();
                 });
                 return clone.textContent.replace(/\s+/g, '') === '';
+            }
+
+            function apakahDiDalamNomorEditable(node) {
+                if (!node) return false;
+                var el = node.nodeType === 1 ? node : node.parentElement;
+                return Boolean(el && el.closest('[data-nomor-input]'));
+            }
+
+            function teksNomorBersih(teks) {
+                var nilai = (teks || '').replace(/\u00a0/g, ' ').trim();
+                if (nilai === placeholderKosongNomor || nilai === '(nomor surat belum diisi)' || nilai === '(nomor dibuat otomatis)') {
+                    return '';
+                }
+                return nilai;
+            }
+
+            function sinkronNomorKeToolbar() {
+                var elNomor = editorSheet.querySelector('[data-nomor-input]');
+                if (!elNomor || !toolbarNomor) return;
+                toolbarNomor.value = teksNomorBersih(elNomor.textContent);
+            }
+
+            function sinkronNomorKeLembar(nilai) {
+                var bersih = (nilai || '').trim();
+                editorSheet.querySelectorAll('[data-nomor-input]').forEach(function (el) {
+                    el.textContent = bersih !== '' ? bersih : placeholderKosongNomor;
+                });
             }
 
             function siapkanStrukturEditor() {
@@ -469,6 +541,16 @@
                 if (!sel || sel.rangeCount === 0) return false;
                 var range = sel.getRangeAt(0);
 
+                if (apakahDiDalamNomorEditable(range.startContainer) && apakahDiDalamNomorEditable(range.endContainer)) {
+                    if (range.collapsed && e.key === 'Backspace') {
+                        var elNomor = nodePlaceholderTerdekat(range.startContainer);
+                        if (elNomor && range.startOffset === 0 && (range.startContainer === elNomor || range.startContainer === elNomor.firstChild)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+
                 if (!range.collapsed) {
                     if (seleksiMenyentuhPlaceholder(range)) {
                         return true;
@@ -514,9 +596,15 @@
             }
 
             editorSheet.addEventListener('keydown', function (e) {
+                var sel = window.getSelection();
+                var fokus = sel && sel.anchorNode ? sel.anchorNode : null;
+
+                if (e.key === 'Enter' && apakahDiDalamNomorEditable(fokus)) {
+                    e.preventDefault();
+                    return;
+                }
+
                 if (e.key === 'Enter') {
-                    var sel = window.getSelection();
-                    var fokus = sel && sel.anchorNode ? sel.anchorNode : null;
                     var cell = fokus ? (fokus.nodeType === 1 ? fokus : fokus.parentElement)?.closest('.sigap-editable-cell') : null;
                     if (cell) {
                         e.preventDefault();
@@ -529,6 +617,32 @@
                     if (cekHapusPlaceholder(e)) {
                         e.preventDefault();
                     }
+                }
+            });
+
+            editorSheet.addEventListener('input', function (e) {
+                var target = e.target;
+                if (target && target.nodeType === 1 && target.closest && target.closest('[data-nomor-input]')) {
+                    sinkronNomorKeToolbar();
+                } else {
+                    var sel = window.getSelection();
+                    if (sel && sel.anchorNode && apakahDiDalamNomorEditable(sel.anchorNode)) {
+                        sinkronNomorKeToolbar();
+                    }
+                }
+            });
+
+            editorSheet.addEventListener('focusin', function (e) {
+                var elNomor = e.target && e.target.closest ? e.target.closest('[data-nomor-input]') : null;
+                if (elNomor && teksNomorBersih(elNomor.textContent) === '') {
+                    elNomor.textContent = '';
+                }
+            });
+
+            editorSheet.addEventListener('focusout', function (e) {
+                var elNomor = e.target && e.target.closest ? e.target.closest('[data-nomor-input]') : null;
+                if (elNomor && teksNomorBersih(elNomor.textContent) === '') {
+                    elNomor.textContent = placeholderKosongNomor;
                 }
             });
 
@@ -565,10 +679,22 @@
                 });
             }
 
+            if (toolbarNomor) {
+                toolbarNomor.addEventListener('input', function () {
+                    if (inputNomor) {
+                        inputNomor.value = toolbarNomor.value;
+                    }
+                    sinkronNomorKeLembar(toolbarNomor.value);
+                });
+            }
+
             function bukaModeEdit() {
                 siapkanStrukturEditor();
                 if (toolbarTanggal) {
                     perbaruiTanggalVisual(toolbarTanggal.value);
+                }
+                if (toolbarNomor) {
+                    sinkronNomorKeLembar(toolbarNomor.value);
                 }
                 previewHeader.classList.add('d-none');
                 previewSheet.classList.add('d-none');
@@ -586,6 +712,12 @@
                 }
                 if (inputTanggal) {
                     inputTanggal.value = tanggalAwal;
+                }
+                if (toolbarNomor) {
+                    toolbarNomor.value = nomorAwal;
+                }
+                if (inputNomor) {
+                    inputNomor.value = nomorAwal;
                 }
 
                 editHeader.classList.add('d-none');
@@ -617,6 +749,7 @@
                     'sigap-locked-section',
                     'sigap-locked-block',
                     'sigap-locked-placeholder',
+                    'sigap-editable-nomor',
                     'sigap-locked-cell',
                     'sigap-editable-cell'
                 ];
@@ -625,7 +758,11 @@
                     el.removeAttribute('contenteditable');
                     el.removeAttribute('data-sigap-locked');
                     el.removeAttribute('data-sigap-table');
-                    if (el.getAttribute('title') === 'Data otomatis dari sistem/mahasiswa') {
+                    el.removeAttribute('data-nomor-input');
+                    if (
+                        el.getAttribute('title') === 'Data otomatis dari sistem/mahasiswa' ||
+                        el.getAttribute('title') === 'Klik untuk mengetik atau menghapus nomor surat'
+                    ) {
                         el.removeAttribute('title');
                     }
                     kelasEditor.forEach(function (cls) {
@@ -651,10 +788,17 @@
                 if (toolbarTanggal && inputTanggal) {
                     inputTanggal.value = toolbarTanggal.value;
                 }
+                if (inputNomor) {
+                    var elNomor = editorSheet.querySelector('[data-nomor-input]');
+                    var nilaiNomor = toolbarNomor
+                        ? toolbarNomor.value.trim()
+                        : (elNomor ? teksNomorBersih(elNomor.textContent) : '');
+                    inputNomor.value = nilaiNomor;
+                }
                 inputIsiSurat.value = serialisasiHtmlEditor();
             });
 
-            @if($errors->has('tanggal_surat') || $errors->has('isi_surat'))
+            @if($errors->has('tanggal_surat') || $errors->has('isi_surat') || $errors->has('nomor_surat'))
                 bukaModeEdit();
             @endif
         });

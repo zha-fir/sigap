@@ -85,6 +85,30 @@ class TindakLanjutSuratController extends Controller
         ));
     }
 
+    public function cetak(
+        Pengajuan $pengajuan,
+        SuratRenderer $renderer
+    ) {
+        abort_unless(in_array($pengajuan->status, [
+            StatusPengajuan::Ditandatangani,
+            StatusPengajuan::SiapDiambil,
+            StatusPengajuan::Selesai
+        ], true), 404);
+
+        $pengajuan->loadMissing('surat.pejabat');
+        abort_unless($pengajuan->surat, 404);
+        abort_unless(in_array(
+            $pengajuan->surat->status_ttd,
+            ['sudah', 'ditandatangani'],
+            true
+        ), 409);
+
+        return view('surat.cetak', [
+            'pengajuan' => $pengajuan,
+            'isiSurat' => $renderer->render($pengajuan),
+        ]);
+    }
+
     public function teruskan(
         Pengajuan $pengajuan,
         PengajuanStatusService $service
@@ -100,7 +124,7 @@ class TindakLanjutSuratController extends Controller
                 || !$this->ttdLengkap($data)
             ) {
                 throw ValidationException::withMessages([
-                    'status' => 'Periksa isi surat dan pastikan tanda tangan Kajur lengkap sebelum diteruskan.'
+                    'status' => 'Periksa isi surat dan pastikan tanda tangan Kajur lengkap sebelum menandai Siap Diambil.'
                 ]);
             }
 
@@ -108,16 +132,14 @@ class TindakLanjutSuratController extends Controller
                 $data,
                 StatusPengajuan::SiapDiambil,
                 auth()->user(),
-                'Surat telah diperiksa Operator dan siap diakses mahasiswa.'
+                'Surat telah diperiksa dan dicetak Operator. Silakan datang ke jurusan untuk mengambil surat fisik.'
             );
         });
 
-        return redirect()
-            ->route('operator.surat.index')
-            ->with(
-                'success',
-                'Surat telah diperiksa dan diteruskan untuk diakses mahasiswa.'
-            );
+        return back()->with(
+            'success',
+            'Status diubah menjadi Siap Diambil. Mahasiswa dapat datang ke jurusan untuk mengambil surat fisik.'
+        );
     }
 
     public function selesai(
@@ -133,7 +155,7 @@ class TindakLanjutSuratController extends Controller
                 $data->status !== StatusPengajuan::SiapDiambil
             ) {
                 throw ValidationException::withMessages([
-                    'status' => 'Surat belum diteruskan kepada mahasiswa.'
+                    'status' => 'Surat belum berstatus Siap Diambil.'
                 ]);
             }
 
@@ -141,7 +163,7 @@ class TindakLanjutSuratController extends Controller
                 $data,
                 StatusPengajuan::Selesai,
                 auth()->user(),
-                'Operator mengonfirmasi surat sudah diterima mahasiswa.'
+                'Operator mengonfirmasi surat fisik sudah diambil oleh mahasiswa di jurusan.'
             );
         });
 
@@ -149,7 +171,7 @@ class TindakLanjutSuratController extends Controller
             ->route('operator.arsip.index')
             ->with(
                 'success',
-                'Penerimaan surat dikonfirmasi. Surat masuk Arsip Surat.'
+                'Surat ditandai Selesai (sudah diambil mahasiswa) dan masuk ke Arsip Surat.'
             );
     }
 

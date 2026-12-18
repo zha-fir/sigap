@@ -41,7 +41,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>No</th>
-                            <th>Kode Pengajuan</th>
+                            <th>Nomor Antrian</th>
                             <th>Nama Mahasiswa</th>
                             <th>NIM</th>
                             <th>Jenis Surat</th>
@@ -60,7 +60,7 @@
                                 </td>
 
                                 <td class="text-nowrap">
-                                    {{ $item->kode_tiket }}
+                                    {{ $item->nomor_antrian ? '#' . $item->nomor_antrian : $item->kode_tiket }}
                                 </td>
 
                                 <td>

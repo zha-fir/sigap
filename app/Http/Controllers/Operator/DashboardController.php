@@ -4,19 +4,20 @@ namespace App\Http\Controllers\Operator;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pengajuan;
+use App\Services\LayananHarianOperatorService;
 use App\StatusPengajuan;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(LayananHarianOperatorService $layanan)
     {
         $statistik = [
             [
                 'nama' => 'Perlu Verifikasi',
-                'jumlah' => Pengajuan::where(
-                    'status',
-                    StatusPengajuan::Diajukan->value
-                )->count(),
+                'jumlah' => Pengajuan::whereIn('status', [
+                    StatusPengajuan::Diajukan->value,
+                    StatusPengajuan::SudahDiperbaiki->value,
+                ])->count(),
                 'ikon' => 'inbox',
                 'warna' => 'primary',
                 'url' => route('operator.pengajuan.index', [
@@ -64,15 +65,14 @@ class DashboardController extends Controller
             'jenisSurat'
         ])
             ->whereIn('status', [
+                StatusPengajuan::SudahDiperbaiki->value,
                 StatusPengajuan::Diajukan->value,
                 StatusPengajuan::Diproses->value,
-                StatusPengajuan::Ditandatangani->value,
-                StatusPengajuan::SiapDiambil->value
             ])
             ->orderByRaw("
                 CASE status
-                    WHEN 'diajukan' THEN 1
-                    WHEN 'ditandatangani' THEN 2
+                    WHEN 'sudah_diperbaiki' THEN 1
+                    WHEN 'diajukan' THEN 2
                     WHEN 'diproses' THEN 3
                     ELSE 4
                 END
@@ -81,9 +81,12 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
+        $ringkasanLayanan = $layanan->ringkasanHariIni();
+
         return view('operator.dashboard', compact(
             'statistik',
-            'prioritas'
+            'prioritas',
+            'ringkasanLayanan'
         ));
     }
 }

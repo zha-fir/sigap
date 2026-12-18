@@ -11,6 +11,12 @@
     </p>
 </div>
 
+@if($errors->any())
+    <div class="alert alert-danger">
+        {{ $errors->first() }}
+    </div>
+@endif
+
 <div class="row g-3 mb-4">
 
     @foreach($statistik as $item)
@@ -44,6 +50,36 @@
 
 </div>
 
+@if(isset($ringkasanLayanan))
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small">
+            <strong>Layanan Hari Ini:</strong>
+            @if($ringkasanLayanan['status_kehadiran'] === 'izin')
+                <span class="badge text-bg-warning">Izin</span>
+            @elseif($ringkasanLayanan['akhir_pekan'] || $ringkasanLayanan['hari_libur'])
+                <span class="badge text-bg-secondary">Libur</span>
+            @else
+                <span class="badge text-bg-success">Hadir</span>
+            @endif
+            · Kuota: <strong>{{ $ringkasanLayanan['kuota'] }}</strong>
+            · Dibuka: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}</strong>
+            · Sisa: <strong>{{ $ringkasanLayanan['sisa_kuota'] }}</strong>
+            · Menunggu: <strong>{{ $ringkasanLayanan['menunggu_dibuka'] }}</strong>
+            @if(!empty($ringkasanLayanan['catatan_pergeseran']))
+                <div class="text-warning-emphasis mt-1">
+                    <i class="bi bi-clock-history me-1"></i>{{ $ringkasanLayanan['catatan_pergeseran'] }}
+                </div>
+            @endif
+        </div>
+
+        <a href="{{ route('operator.layanan.index') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-sliders me-1"></i>Pengaturan Layanan
+        </a>
+    </div>
+</div>
+@endif
+
 <div class="card">
 
     <div class="card-header bg-white fw-semibold">
@@ -55,7 +91,7 @@
 
             <thead class="table-light">
                 <tr>
-                    <th>Kode Tiket</th>
+                    <th>Nomor Antrian</th>
                     <th>Mahasiswa</th>
                     <th>Jenis Surat</th>
                     <th>Status</th>
@@ -69,6 +105,9 @@
 
                     @php
                         $aksi = match ($item->status) {
+                            \App\StatusPengajuan::SudahDiperbaiki =>
+                                ['Periksa Revisi', route('operator.pengajuan.show', $item->id)],
+
                             \App\StatusPengajuan::Diajukan =>
                                 ['Periksa Pengajuan', route('operator.pengajuan.show', $item->id)],
 
@@ -76,10 +115,10 @@
                                 ['Buat Surat', route('operator.pengajuan.surat.edit', $item->id)],
 
                             \App\StatusPengajuan::Ditandatangani =>
-                                ['Periksa TTD', route('operator.surat.pratinjau', $item->id)],
+                                ['Periksa & Cetak', route('operator.surat.pratinjau', $item->id)],
 
                             \App\StatusPengajuan::SiapDiambil =>
-                                ['Konfirmasi Penerimaan', route('operator.surat.pratinjau', $item->id)],
+                                ['Tandai Selesai', route('operator.surat.pratinjau', $item->id)],
 
                             default =>
                                 ['Detail', route('operator.pengajuan.show', $item->id)]
@@ -89,7 +128,14 @@
                     <tr>
 
                         <td class="text-nowrap">
-                            {{ $item->kode_tiket }}
+                            @if($item->nomor_antrian)
+                                #{{ $item->nomor_antrian }}
+                                @if($item->antrian_tanggal)
+                                    <small class="text-muted">({{ $item->antrian_tanggal->format('d-m-Y') }})</small>
+                                @endif
+                            @else
+                                {{ $item->kode_tiket }}
+                            @endif
                         </td>
 
                         <td>
