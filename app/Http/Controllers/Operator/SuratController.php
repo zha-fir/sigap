@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pejabat;
 use App\Models\Pengajuan;
 use App\Models\PengajuanAnggota;
-use App\Services\NomorSuratService;
+use App\Models\Surat;
 use App\Services\PengajuanStatusService;
 use App\Services\SuratRenderer;
 use App\StatusPengajuan;
@@ -58,6 +58,10 @@ class SuratController extends Controller
             ? $renderer->render($pengajuan)
             : null;
 
+        if ($isiSurat !== null && !$pengajuan->surat?->nomor_surat) {
+            $isiSurat = str_replace('(nomor dibuat otomatis)', '(nomor surat belum diisi)', $isiSurat);
+        }
+
         $isiEditor = $templateSiap
             ? $this->renderEditorVisual($pengajuan)
             : null;
@@ -75,12 +79,19 @@ class SuratController extends Controller
 
     public function simpan(Request $request, Pengajuan $pengajuan)
     {
-        $validated = $request->validate([
-            'tanggal_surat' => ['required', 'date'],
-            'isi_surat' => ['required', 'string', 'max:200000']
+        $request->merge([
+            'nomor_surat' => trim((string) $request->input('nomor_surat', '')),
         ]);
 
-        DB::transaction(function () use ($pengajuan, $validated) {
+        $validated = $request->validate([
+            'tanggal_surat' => ['required', 'date'],
+            'isi_surat' => ['required', 'string', 'max:200000'],
+            'nomor_surat' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $nomorSurat = $validated['nomor_surat'] !== '' ? $validated['nomor_surat'] : null;
+
+        DB::transaction(function () use ($pengajuan, $validated, $nomorSurat) {
             $data = Pengajuan::with([
                 'templateSurat',
                 'surat'
@@ -101,12 +112,27 @@ class SuratController extends Controller
                 ]);
             }
 
+            if ($nomorSurat !== null && Surat::query()
+                ->where('nomor_surat', $nomorSurat)
+                ->where('pengajuan_id', '!=', $data->id)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'nomor_surat' => 'Nomor surat sudah digunakan oleh surat lain.'
+                ]);
+            }
+
+            $payload = [
+                'tanggal_surat' => $validated['tanggal_surat'],
+                'isi_surat' => $validated['isi_surat'],
+                'nomor_surat' => $nomorSurat,
+            ];
+
             if ($data->surat) {
-                $data->surat->update($validated);
+                $data->surat->update($payload);
             } else {
                 $pejabat = Pejabat::where('is_active', true)->first();
 
-                $data->surat()->create($validated + [
+                $data->surat()->create($payload + [
                     'kode_verifikasi' => Str::random(40),
                     'dibuat_oleh' => auth()->id(),
                     'pejabat_id' => $pejabat?->id,
@@ -123,13 +149,11 @@ class SuratController extends Controller
 
     public function kirim(
         Pengajuan $pengajuan,
-        PengajuanStatusService $statusService,
-        NomorSuratService $nomorService
+        PengajuanStatusService $statusService
     ) {
         DB::transaction(function () use (
             $pengajuan,
-            $statusService,
-            $nomorService
+            $statusService
         ) {
             $data = Pengajuan::with([
                 'templateSurat.jenisSurat',
@@ -160,25 +184,29 @@ class SuratController extends Controller
             }
 
             $surat = $data->surat;
+            $nomor = trim((string) ($surat?->nomor_surat ?? ''));
 
-            if (!$surat) {
-                $surat = $data->surat()->create([
-                    'tanggal_surat' => now()->toDateString(),
-                    'isi_surat' => $data->templateSurat->isi_template,
-                    'kode_verifikasi' => Str::random(40),
-                    'dibuat_oleh' => auth()->id(),
-                    'pejabat_id' => $pejabat->id,
-                    'status_ttd' => 'belum'
-                ]);
-            } elseif (!$surat->tanggal_surat || !$surat->isi_surat) {
-                $surat->update([
-                    'tanggal_surat' => $surat->tanggal_surat ?? now()->toDateString(),
-                    'isi_surat' => $surat->isi_surat ?: $data->templateSurat->isi_template
+            if ($nomor === '') {
+                throw ValidationException::withMessages([
+                    'nomor_surat' => 'Isi dan simpan nomor surat manual terlebih dahulu sebelum mengirim ke Kajur.'
                 ]);
             }
 
-            $nomor = $surat->nomor_surat
-                ?: $nomorService->generate($data->templateSurat);
+            if (Surat::query()
+                ->where('nomor_surat', $nomor)
+                ->where('pengajuan_id', '!=', $data->id)
+                ->exists()) {
+                throw ValidationException::withMessages([
+                    'nomor_surat' => 'Nomor surat sudah digunakan oleh surat lain.'
+                ]);
+            }
+
+            if (!$surat->tanggal_surat || !$surat->isi_surat) {
+                $surat->update([
+                    'tanggal_surat' => $surat->tanggal_surat ?? now('Asia/Makassar')->toDateString(),
+                    'isi_surat' => $surat->isi_surat ?: $data->templateSurat->isi_template
+                ]);
+            }
 
             $surat->update([
                 'nomor_surat' => $nomor,
@@ -194,7 +222,7 @@ class SuratController extends Controller
         });
 
         return redirect()
-            ->route('operator.pengajuan.show', $pengajuan->id)
+            ->route('operator.pengajuan.index')
             ->with('success', 'Surat berhasil dikirim ke Kajur.');
     }
 
@@ -312,7 +340,7 @@ class SuratController extends Controller
         $nilaiPlaceholder = [];
         foreach ($pengajuan->dataArray() as $key => $nilai) {
             if (($tipe[$key] ?? null) === 'date' && $nilai) {
-                $nilai = Carbon::parse($nilai)->translatedFormat('j F Y');
+                $nilai = Carbon::parse($nilai)->locale('id')->translatedFormat('j F Y');
             }
             $nilaiPlaceholder[$key] = e($nilai);
         }
@@ -327,8 +355,8 @@ class SuratController extends Controller
         }
 
         $nilaiPlaceholder += [
-            'nomor_surat'   => e($surat?->nomor_surat ?? '(nomor dibuat otomatis)'),
-            'tanggal_surat' => $tanggalSurat->translatedFormat('j F Y'),
+            'nomor_surat'   => e($surat?->nomor_surat ?: '(nomor surat belum diisi)'),
+            'tanggal_surat' => $tanggalSurat->copy()->locale('id')->translatedFormat('j F Y'),
             'program_studi' => e($ketua?->programStudi?->nama ?? '-'),
             'nama_kajur'    => e($pejabat?->nama ?? '-'),
             'nip_kajur'     => e($pejabat?->nip ?? '-'),
@@ -342,9 +370,18 @@ class SuratController extends Controller
 
         $isi = $surat?->isi_surat ?: $pengajuan->templateSurat->isi_template;
 
-        return preg_replace_callback('/\[\[([a-zA-Z0-9_]+)\]\]/', function (array $cocok) use ($nilaiPlaceholder, $blokHtml) {
+        return preg_replace_callback('/\[\[([a-zA-Z0-9_]+)\]\]/', function (array $cocok) use ($nilaiPlaceholder, $blokHtml, $surat) {
             $key   = $cocok[1];
             $token = e($cocok[0]);
+
+            if ($key === 'nomor_surat') {
+                $teksNomor = trim((string) ($surat?->nomor_surat ?? ''));
+                $tampilNomor = $teksNomor !== '' ? e($teksNomor) : '(ketik nomor surat)';
+
+                return '<span class="sigap-editable-nomor" contenteditable="true" data-nomor-input="1" data-placeholder="' . $token . '" title="Klik untuk mengetik atau menghapus nomor surat">'
+                    . $tampilNomor
+                    . '</span>';
+            }
 
             if (isset($blokHtml[$key])) {
                 return '<div class="sigap-locked-block" contenteditable="false" data-placeholder="' . $token . '" title="Data otomatis dari sistem/mahasiswa">'

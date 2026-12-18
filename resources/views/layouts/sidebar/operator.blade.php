@@ -3,9 +3,13 @@
 
     $perStatus = $ringkasanStatus['per_status'] ?? [];
 
-    $jumlahBaru = (int) (
-        $perStatus[\App\StatusPengajuan::Diajukan->value] ?? 0
-    );
+    $jumlahBaru = (int) ($perStatus[\App\StatusPengajuan::Diajukan->value] ?? 0)
+        + (int) ($perStatus[\App\StatusPengajuan::SudahDiperbaiki->value] ?? 0);
+
+    $jumlahDiproses = (int) ($perStatus[\App\StatusPengajuan::Diproses->value] ?? 0);
+
+    $jumlahPeriksa = (int) ($perStatus[\App\StatusPengajuan::Ditandatangani->value] ?? 0)
+        + (int) ($perStatus[\App\StatusPengajuan::SiapDiambil->value] ?? 0);
 
     $jumlahTindakan = (int) (
         $ringkasanStatus['total_tindakan'] ?? 0
@@ -42,12 +46,11 @@
 
             <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
 
-                @if($jumlahTindakan > 0)
-                    <span class="badge rounded-pill text-bg-danger"
-                          style="font-size:0.7rem;">
-                        {{ $jumlahTindakan }}
-                    </span>
-                @endif
+                <span id="badge-total-tindakan"
+                      class="badge rounded-pill text-bg-danger {{ $jumlahTindakan > 0 ? '' : 'd-none' }}"
+                      style="font-size:0.7rem;">
+                    {{ $jumlahTindakan }}
+                </span>
 
                 <i class="bi bi-chevron-down small"></i>
 
@@ -134,11 +137,10 @@
                 Antrean Pengajuan
             </span>
 
-            @if($jumlahBaru > 0)
-                <span class="badge rounded-pill text-bg-{{ \App\StatusPengajuan::Diajukan->badge() }}">
-                    {{ $jumlahBaru }}
-                </span>
-            @endif
+            <span id="badge-antrean-operator"
+                  class="badge rounded-pill text-bg-{{ \App\StatusPengajuan::Diajukan->badge() }} {{ $jumlahBaru > 0 ? '' : 'd-none' }}">
+                {{ $jumlahBaru }}
+            </span>
 
         </a>
     </li>
@@ -149,17 +151,29 @@
 
     <li class="nav-item">
         <a href="{{ route('operator.surat.buat') }}"
-           class="nav-link text-white d-flex align-items-center {{ request()->routeIs('operator.surat.buat') || request()->routeIs('operator.pengajuan.surat.*') ? 'active' : '' }}">
-            <i class="bi bi-file-earmark-plus me-2"></i>
-            Buat Surat
+           class="nav-link text-white d-flex justify-content-between align-items-center gap-2 {{ request()->routeIs('operator.surat.buat') || request()->routeIs('operator.pengajuan.surat.*') ? 'active' : '' }}">
+            <span class="d-inline-flex align-items-center text-nowrap">
+                <i class="bi bi-file-earmark-plus me-2"></i>
+                Buat Surat
+            </span>
+            <span id="badge-buat-surat-operator"
+                  class="badge rounded-pill text-bg-{{ \App\StatusPengajuan::Diproses->badge() }} {{ $jumlahDiproses > 0 ? '' : 'd-none' }}">
+                {{ $jumlahDiproses }}
+            </span>
         </a>
     </li>
 
     <li class="nav-item">
         <a href="{{ route('operator.surat.index') }}"
-           class="nav-link text-white d-flex align-items-center {{ request()->routeIs('operator.surat.index') || request()->routeIs('operator.surat.pratinjau') ? 'active' : '' }}">
-            <i class="bi bi-file-earmark-check me-2"></i>
-            Pemeriksaan Surat
+           class="nav-link text-white d-flex justify-content-between align-items-center gap-2 {{ request()->routeIs('operator.surat.index') || request()->routeIs('operator.surat.pratinjau') ? 'active' : '' }}">
+            <span class="d-inline-flex align-items-center text-nowrap">
+                <i class="bi bi-file-earmark-check me-2"></i>
+                Pemeriksaan Surat
+            </span>
+            <span id="badge-periksa-surat-operator"
+                  class="badge rounded-pill text-bg-{{ \App\StatusPengajuan::Ditandatangani->badge() }} {{ $jumlahPeriksa > 0 ? '' : 'd-none' }}">
+                {{ $jumlahPeriksa }}
+            </span>
         </a>
     </li>
 
@@ -171,4 +185,100 @@
         </a>
     </li>
 
+    <li class="text-uppercase small text-white-50 mt-3 px-3">
+        Pelayanan
+    </li>
+
+    <li class="nav-item">
+        <a href="{{ route('operator.layanan.index') }}"
+           class="nav-link text-white d-flex align-items-center {{ request()->routeIs('operator.layanan.*') ? 'active' : '' }}">
+            <i class="bi bi-sliders me-2"></i>
+            Pengaturan Layanan
+        </a>
+    </li>
+
 </ul>
+
+<script>
+(() => {
+    const endpoint = @json(route('operator.status-ringkas'));
+    const routeTarget = @json(
+        request()->routeIs('operator.dashboard') ? 'dashboard'
+        : (request()->routeIs('operator.pengajuan.index') ? 'antrean'
+        : (request()->routeIs('operator.surat.buat') ? 'buat'
+        : (request()->routeIs('operator.surat.index') ? 'periksa' : null)))
+    );
+
+    let lastCounts = {
+        total_tindakan: {{ $jumlahTindakan }},
+        antrean: {{ $jumlahBaru }},
+        diproses: {{ $jumlahDiproses }},
+        periksa: {{ $jumlahPeriksa }},
+    };
+
+    function syncBadge(id, value) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = value;
+        el.classList.toggle('d-none', value <= 0);
+    }
+
+    function isInteracting() {
+        if (document.querySelector('.modal.show')) return true;
+        const active = document.activeElement;
+        if (!active) return false;
+        if (active.isContentEditable) return true;
+        return ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
+    }
+
+    function shouldReload(nextCounts) {
+        if (!routeTarget || isInteracting()) return false;
+        if (routeTarget === 'dashboard') {
+            return nextCounts.antrean !== lastCounts.antrean
+                || nextCounts.diproses !== lastCounts.diproses;
+        }
+        if (routeTarget === 'antrean') {
+            return nextCounts.antrean !== lastCounts.antrean;
+        }
+        if (routeTarget === 'buat') {
+            return nextCounts.diproses !== lastCounts.diproses;
+        }
+        if (routeTarget === 'periksa') {
+            return nextCounts.periksa !== lastCounts.periksa;
+        }
+        return false;
+    }
+
+    setInterval(async () => {
+        if (document.hidden) return;
+        try {
+            const response = await fetch(endpoint, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!response.ok) return;
+
+            const data = await response.json();
+            const nextCounts = {
+                total_tindakan: Number(data.total_tindakan || 0),
+                antrean: Number(data.antrean || 0),
+                diproses: Number(data.diproses || 0),
+                periksa: Number(data.ditandatangani || 0) + Number(data.siap_diambil || 0),
+            };
+
+            syncBadge('badge-total-tindakan', nextCounts.total_tindakan);
+            syncBadge('badge-antrean-operator', nextCounts.antrean);
+            syncBadge('badge-buat-surat-operator', nextCounts.diproses);
+            syncBadge('badge-periksa-surat-operator', nextCounts.periksa);
+
+            if (shouldReload(nextCounts)) {
+                window.location.reload();
+                return;
+            }
+
+            lastCounts = nextCounts;
+        } catch (_) {
+        }
+    }, 15000);
+})();
+</script>

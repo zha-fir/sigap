@@ -8,7 +8,7 @@
         <div>
             <h4 class="fw-bold mb-1">Detail Pengajuan</h4>
             <p class="text-muted small mb-0">
-                {{ $pengajuan->kode_tiket }}
+                {{ $pengajuan->nomor_antrian ? 'Antrian #' . $pengajuan->nomor_antrian . ($pengajuan->antrian_tanggal ? ' (' . $pengajuan->antrian_tanggal->format('d-m-Y') . ')' : '') : $pengajuan->kode_tiket }}
             </p>
         </div>
 
@@ -85,8 +85,17 @@
                 <div class="card-body">
 
                     <div class="mb-3">
-                        <div class="fw-semibold">Kode Tiket</div>
-                        <div>{{ $pengajuan->kode_tiket }}</div>
+                        <div class="fw-semibold">Nomor Antrian</div>
+                        <div>
+                            @if($pengajuan->nomor_antrian)
+                                #{{ $pengajuan->nomor_antrian }}
+                                @if($pengajuan->antrian_tanggal)
+                                    <span class="text-muted small">({{ $pengajuan->antrian_tanggal->format('d-m-Y') }})</span>
+                                @endif
+                            @else
+                                {{ $pengajuan->kode_tiket }}
+                            @endif
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -127,11 +136,24 @@
                             <div class="col-md-6">
                                 <div class="fw-semibold mb-1">
                                     {{ $pengajuan->templateSurat?->fields?->firstWhere('key', $data->key)?->label ?? ucwords(str_replace('_', ' ', $data->key)) }}
+
+                                    @if($data->perlu_revisi)
+                                        <span class="badge text-bg-warning ms-1">
+                                            Perlu Diperbaiki
+                                        </span>
+                                    @endif
                                 </div>
 
-                                <div class="form-control bg-light">
+                                <div class="form-control {{ $data->perlu_revisi ? 'border-warning bg-warning-subtle' : 'bg-light' }}">
                                     {{ $data->value ?? '-' }}
                                 </div>
+
+                                @if($data->perlu_revisi && $data->catatan_revisi)
+                                    <div class="small text-warning-emphasis mt-1">
+                                        <i class="bi bi-exclamation-circle me-1"></i>
+                                        {{ $data->catatan_revisi }}
+                                    </div>
+                                @endif
                             </div>
 
                         @empty
@@ -333,8 +355,51 @@
 
                     @if(in_array($pengajuan->status, [
                         \App\StatusPengajuan::Diajukan,
+                        \App\StatusPengajuan::SudahDiperbaiki,
                         \App\StatusPengajuan::Diproses
                     ], true))
+
+                        @php
+                            $butuhDibuka = in_array($pengajuan->status, [
+                                \App\StatusPengajuan::Diajukan,
+                                \App\StatusPengajuan::SudahDiperbaiki,
+                            ], true);
+                            $terkunciKuota = $butuhDibuka && !($sudahDibukaHariIni ?? false);
+                        @endphp
+
+                        @if($pengajuan->status === \App\StatusPengajuan::SudahDiperbaiki)
+                            <div class="alert alert-info small mb-3">
+                                <i class="bi bi-arrow-repeat me-1"></i>
+                                Pengajuan ini telah diperbaiki mahasiswa. Periksa kembali bagian yang sebelumnya ditandai sebelum mengambil keputusan.
+                            </div>
+                        @endif
+
+                        @if($terkunciKuota)
+                            <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                <div class="small">
+                                    <strong>Belum dibuka dalam antrian hari ini.</strong>
+                                    Hanya pengajuan yang sudah dibuka dalam kuota harian yang dapat diverifikasi.
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    @if(($ringkasanLayanan['bisa_buka_antrian'] ?? false) && ($ringkasanLayanan['sisa_kuota'] ?? 0) > 0)
+                                        <form method="POST"
+                                              action="{{ route('operator.pengajuan.buka', $pengajuan->id) }}"
+                                              class="m-0">
+                                            @csrf
+                                            <button type="submit" class="btn btn-primary btn-sm">
+                                                <i class="bi bi-unlock me-1"></i>
+                                                Buka Pengajuan Ini
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <a href="{{ route('operator.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                                        Atur Kuota di Dashboard
+                                    </a>
+                                </div>
+                            </div>
+                        @endif
 
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
 
@@ -344,7 +409,7 @@
                                 </div>
 
                                 <p class="small text-muted mb-0">
-                                    @if($pengajuan->status === \App\StatusPengajuan::Diajukan)
+                                    @if($butuhDibuka)
                                         Periksa kelengkapan dokumen sebelum menerima,
                                         meminta revisi, atau menolak pengajuan.
                                     @else
@@ -356,7 +421,7 @@
 
                             <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 ms-auto">
 
-                                @if($pengajuan->status === \App\StatusPengajuan::Diajukan)
+                                @if($butuhDibuka)
 
                                     <form method="POST"
                                           action="{{ route('operator.pengajuan.terima', $pengajuan->id) }}"
@@ -366,7 +431,8 @@
                                         @csrf
 
                                         <button type="submit"
-                                                class="btn btn-success btn-sm">
+                                                class="btn btn-success btn-sm"
+                                                @disabled($terkunciKuota)>
                                             <i class="bi bi-check-circle me-1"></i>
                                             Terima Pengajuan
                                         </button>
@@ -386,7 +452,8 @@
                                 <button type="button"
                                         class="btn btn-warning btn-sm"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#modalRevisiOperator">
+                                        data-bs-target="#modalRevisiOperator"
+                                        @disabled($terkunciKuota)>
                                     <i class="bi bi-pencil-square me-1"></i>
                                     Minta Revisi
                                 </button>
@@ -394,7 +461,8 @@
                                 <button type="button"
                                         class="btn btn-danger btn-sm"
                                         data-bs-toggle="modal"
-                                        data-bs-target="#modalTolakOperator">
+                                        data-bs-target="#modalTolakOperator"
+                                        @disabled($terkunciKuota)>
                                     <i class="bi bi-x-circle me-1"></i>
                                     Tolak
                                 </button>
@@ -408,7 +476,7 @@
                              aria-labelledby="judulModalRevisi"
                              aria-hidden="true">
 
-                            <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
 
                                 <div class="modal-content">
 
@@ -433,23 +501,76 @@
 
                                         <div class="modal-body">
 
-                                            <p class="text-muted small mb-3">
-                                                Tuliskan bagian yang harus diperbaiki mahasiswa.
-                                                Catatan ini akan disampaikan kepada mahasiswa.
+                                            @if($pengajuan->data->isNotEmpty())
+                                                <div class="mb-3">
+                                                    <div class="fw-semibold mb-1">
+                                                        Tandai Bagian yang Harus Diperbaiki
+                                                        <span class="text-danger">*</span>
+                                                    </div>
+                                                    <p class="text-muted small mb-2">
+                                                        Pilih minimal satu field yang bermasalah dan tambahkan catatan khusus bila diperlukan.
+                                                    </p>
+
+                                                    @error('revisi_fields')
+                                                        <div class="alert alert-danger py-2 small">
+                                                            {{ $message }}
+                                                        </div>
+                                                    @enderror
+
+                                                    <div class="list-group">
+                                                        @foreach($pengajuan->data as $data)
+                                                            @php
+                                                                $labelField = $pengajuan->templateSurat?->fields?->firstWhere('key', $data->key)?->label
+                                                                    ?? ucwords(str_replace('_', ' ', $data->key));
+                                                                $checkedField = old("revisi_fields.{$data->id}.tandai", $data->perlu_revisi);
+                                                                $noteField = old("revisi_fields.{$data->id}.catatan", $data->catatan_revisi);
+                                                            @endphp
+                                                            <div class="list-group-item">
+                                                                <div class="form-check">
+                                                                    <input class="form-check-input"
+                                                                           type="checkbox"
+                                                                           value="1"
+                                                                           id="revisi_field_{{ $data->id }}"
+                                                                           name="revisi_fields[{{ $data->id }}][tandai]"
+                                                                           @checked($checkedField)>
+                                                                    <label class="form-check-label fw-semibold"
+                                                                           for="revisi_field_{{ $data->id }}">
+                                                                        {{ $labelField }}
+                                                                    </label>
+                                                                </div>
+                                                                <div class="small text-muted ms-4 mb-2">
+                                                                    Isian saat ini: {{ $data->value ?: '-' }}
+                                                                </div>
+                                                                <div class="ms-4">
+                                                                    <input type="text"
+                                                                           name="revisi_fields[{{ $data->id }}][catatan]"
+                                                                           class="form-control form-control-sm"
+                                                                           maxlength="500"
+                                                                           value="{{ $noteField }}"
+                                                                           placeholder="Catatan khusus untuk {{ $labelField }} (opsional)">
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                            @endif
+
+                                            <p class="text-muted small mb-2">
+                                                Tuliskan catatan revisi umum untuk mahasiswa.
                                             </p>
 
                                             <label for="catatanRevisiOperator"
                                                    class="form-label fw-semibold">
-                                                Catatan Revisi
+                                                Catatan Revisi Umum
                                                 <span class="text-danger">*</span>
                                             </label>
 
                                             <textarea name="catatan"
                                                       id="catatanRevisiOperator"
                                                       class="form-control @error('catatan') is-invalid @enderror"
-                                                      rows="4"
+                                                      rows="3"
                                                       maxlength="1000"
-                                                      placeholder="Contoh: Mohon lengkapi lampiran dan perbaiki data lokasi kegiatan."
+                                                      placeholder="Contoh: Mohon perbaiki data lokasi kegiatan yang ditandai."
                                                       required>{{ old('catatan') }}</textarea>
 
                                             @error('catatan')
@@ -564,12 +685,12 @@
                             </div>
                         </div>
 
-                        @if($errors->has('catatan') || $errors->has('alasan'))
+                        @if($errors->has('catatan') || $errors->has('revisi_fields') || $errors->has('alasan'))
 
                             <script>
                                 window.addEventListener('load', function () {
                                     const modalId = @json(
-                                        $errors->has('catatan')
+                                        ($errors->has('catatan') || $errors->has('revisi_fields'))
                                             ? 'modalRevisiOperator'
                                             : 'modalTolakOperator'
                                     );

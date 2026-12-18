@@ -56,6 +56,10 @@ Route::middleware(['auth', 'role:operator'])
             [Operator\DashboardController::class, 'index']
         )->name('dashboard');
 
+        Route::get('/status-ringkas',
+            [Operator\PengajuanController::class, 'statusRingkas']
+        )->name('status-ringkas');
+
         Route::get('/pengajuan',
             [Operator\PengajuanController::class, 'index']
         )->name('pengajuan.index');
@@ -71,6 +75,10 @@ Route::middleware(['auth', 'role:operator'])
         Route::post('/pengajuan/{pengajuan}/terima',
             [Operator\VerifikasiController::class, 'terima']
         )->name('pengajuan.terima');
+
+        Route::post('/pengajuan/{pengajuan}/buka',
+            [Operator\VerifikasiController::class, 'buka']
+        )->name('pengajuan.buka');
 
         Route::post('/pengajuan/{pengajuan}/revisi',
             [Operator\VerifikasiController::class, 'revisi']
@@ -96,6 +104,10 @@ Route::middleware(['auth', 'role:operator'])
             [Operator\SuratController::class, 'simpan']
         )->name('pengajuan.surat.simpan');
 
+        Route::patch('/pengajuan/{pengajuan}/surat/nomor',
+            [Operator\NomorSuratController::class, 'update']
+        )->name('pengajuan.surat.nomor');
+
         Route::post('/pengajuan/{pengajuan}/surat/kirim',
             [Operator\SuratController::class, 'kirim']
         )->name('pengajuan.surat.kirim');
@@ -108,6 +120,10 @@ Route::middleware(['auth', 'role:operator'])
             [Operator\TindakLanjutSuratController::class, 'show']
         )->name('surat.pratinjau');
 
+        Route::get('/surat/{pengajuan}/cetak',
+            [Operator\TindakLanjutSuratController::class, 'cetak']
+        )->name('surat.cetak');
+
         Route::post('/surat/{pengajuan}/siap-diambil',
             [Operator\TindakLanjutSuratController::class, 'teruskan']
         )->name('surat.siap-diambil');
@@ -119,6 +135,22 @@ Route::middleware(['auth', 'role:operator'])
         Route::get('/arsip-surat',
             [Operator\ArsipController::class, 'index']
         )->name('arsip.index');
+
+        Route::get('/layanan',
+            [Operator\LayananHarianController::class, 'index']
+        )->name('layanan.index');
+
+        Route::post('/layanan/kuota',
+            [Operator\LayananHarianController::class, 'updateKuota']
+        )->name('layanan.kuota');
+
+        Route::post('/layanan/buka-antrian',
+            [Operator\LayananHarianController::class, 'bukaAntrian']
+        )->name('layanan.buka');
+
+        Route::post('/layanan/kehadiran',
+            [Operator\LayananHarianController::class, 'updateKehadiran']
+        )->name('layanan.kehadiran');
 
     });
 
