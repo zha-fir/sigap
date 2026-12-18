@@ -23,6 +23,7 @@
     $status = $pengajuan->status;
     $ditolak = $status === \App\StatusPengajuan::Ditolak;
     $revisi = $status === \App\StatusPengajuan::PerluRevisi;
+    $sudahDiperbaiki = $status === \App\StatusPengajuan::SudahDiperbaiki;
 
     $alur = [
         [\App\StatusPengajuan::Draft, 'bi-pencil'],
@@ -48,7 +49,8 @@
         );
 
         $posisi = $posisi === false ? 1 : $posisi;
-    } elseif ($revisi) {
+    } elseif ($revisi || $sudahDiperbaiki) {
+        // BARU: sudah diperbaiki juga berada di tahap Diajukan
         $posisi = 1;
     } else {
         $posisi = array_search($status, $urutan, true);
@@ -75,10 +77,15 @@
             $kelas = 'upcoming';
         }
 
-                $label = match ($s) {
-            \App\StatusPengajuan::SiapDiambil => 'Siap Diambil',
+        $label = match (true) {
+            $sudahDiperbaiki && $s === \App\StatusPengajuan::Diajukan => 'Sudah Diperbaiki',
+            $s === \App\StatusPengajuan::SiapDiambil => 'Siap Diambil',
             default => $s->label(),
         };
+
+        $kunciWaktu = ($sudahDiperbaiki && $s === \App\StatusPengajuan::Diajukan)
+            ? \App\StatusPengajuan::SudahDiperbaiki->value
+            : $s->value;
 
         $langkah[] = [
             'label' => $label,
@@ -89,7 +96,7 @@
             'waktu' => $kelas === 'upcoming'
                 ? null
                 : $pengajuan->riwayats
-                    ->where('status_ke', $s->value)
+                    ->where('status_ke', $kunciWaktu)
                     ->last()?->created_at,
         ];
     }
@@ -117,6 +124,10 @@
 
         \App\StatusPengajuan::PerluRevisi =>
             'Operator meminta perbaikan. Periksa catatan revisi lalu ajukan kembali.',
+
+        // BARU
+        \App\StatusPengajuan::SudahDiperbaiki =>
+            'Perbaikan sudah dikirim dan menunggu diperiksa Operator.',
 
         \App\StatusPengajuan::MenungguTtd =>
             'Surat sedang menunggu pemeriksaan dan tanda tangan Ketua Jurusan.',
@@ -506,10 +517,9 @@
 
             @endif
 
-            
         </div>
 
-                @if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
+        @if($pengajuan->status === \App\StatusPengajuan::Ditandatangani)
 
             <div class="alert alert-info small">
                 <i class="bi bi-info-circle me-1"></i>

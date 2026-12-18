@@ -331,11 +331,15 @@ class PengajuanController extends Controller
 
     private function kirim(Pengajuan $pengajuan): void
     {
+        $tujuan = $pengajuan->status === StatusPengajuan::PerluRevisi
+            ? StatusPengajuan::SudahDiperbaiki
+            : StatusPengajuan::Diajukan;
+
         $pengajuan->update(['diajukan_at' => now()]);
 
         app(PengajuanStatusService::class)->ubah(
             $pengajuan,
-            StatusPengajuan::Diajukan,
+            $tujuan,
             auth()->user()
         );
     }
