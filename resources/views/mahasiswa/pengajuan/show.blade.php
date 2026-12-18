@@ -461,41 +461,6 @@
 
         </div>
 
-        <div class="card mb-3">
-
-            <div class="card-header fw-semibold">
-                Lampiran
-            </div>
-
-            <ul class="list-group list-group-flush">
-
-                @forelse($pengajuan->lampirans as $l)
-
-                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-
-                        <a href="{{ asset('storage/' . $l->path) }}"
-                           target="_blank">
-                            <i class="bi bi-paperclip me-1"></i>
-                            {{ $l->nama_file }}
-                        </a>
-
-                        <small class="text-muted">
-                            {{ number_format($l->ukuran / 1024, 1) }} KB
-                        </small>
-
-                    </li>
-
-                @empty
-
-                    <li class="list-group-item text-muted">
-                        Tidak ada lampiran.
-                    </li>
-
-                @endforelse
-
-            </ul>
-
-        </div>
 
         <div class="d-flex flex-wrap gap-2 mb-3">
 
