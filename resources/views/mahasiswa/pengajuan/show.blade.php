@@ -18,12 +18,34 @@
     ) ? request('dari') : null;
 
     $isian = $pengajuan->dataArray();
-    $fields = $pengajuan->templateSurat?->fields ?? collect();
+    $dataPerKey = $pengajuan->data->keyBy('key');
+    $fields = ($pengajuan->templateSurat?->fields ?? collect())->reject(function ($f) {
+        $key = strtolower((string) ($f->key ?? ''));
+        $label = strtolower((string) ($f->label ?? ''));
+
+        return in_array($key, ['kepada', 'ditujukan_kepada'], true)
+            || str_contains($label, 'ditujukan kepada');
+    });
 
     $status = $pengajuan->status;
     $ditolak = $status === \App\StatusPengajuan::Ditolak;
     $revisi = $status === \App\StatusPengajuan::PerluRevisi;
     $sudahDiperbaiki = $status === \App\StatusPengajuan::SudahDiperbaiki;
+
+    $labelAntrian = ($pengajuan->nomor_antrian && $pengajuan->antrian_tanggal)
+        ? $pengajuan->labelAntrian()
+        : ($status === \App\StatusPengajuan::Draft ? 'Belum ada (Draft)' : $pengajuan->labelAntrian());
+
+    $fieldDitandaiRevisi = $pengajuan->data
+        ->where('perlu_revisi', true)
+        ->whereIn('key', $fields->pluck('key'))
+        ->map(fn ($d) => $fields->firstWhere('key', $d->key)?->label ?? ucwords(str_replace('_', ' ', $d->key)))
+        ->values();
+
+    $menungguVerifikasi = in_array($status, [
+        \App\StatusPengajuan::Diajukan,
+        \App\StatusPengajuan::SudahDiperbaiki,
+    ], true);
 
     $alur = [
         [\App\StatusPengajuan::Draft, 'bi-pencil'],
@@ -255,11 +277,14 @@
 
     <div>
         <h1 class="h4 mb-1">
-            Nomor Antrian: {{ $pengajuan->kode_tiket }}
+            Nomor Antrian: {{ $labelAntrian }}
         </h1>
 
         <span class="text-muted">
             {{ $pengajuan->jenisSurat?->nama ?? '-' }}
+            @if ($pengajuan->antrian_tanggal && $pengajuan->nomor_antrian)
+                &middot; Tanggal Antrian: {{ $pengajuan->antrian_tanggal->locale('id')->translatedFormat('l, d F Y') }}
+            @endif
         </span>
     </div>
 
@@ -276,15 +301,28 @@
 </div>
 
 @if(
-    $pengajuan->catatan_revisi &&
-    $pengajuan->status === \App\StatusPengajuan::PerluRevisi
+    $pengajuan->status === \App\StatusPengajuan::PerluRevisi &&
+    ($pengajuan->catatan_revisi || $fieldDitandaiRevisi->isNotEmpty())
 )
 
-    <div class="alert alert-warning d-flex justify-content-between align-items-center gap-3">
+    <div class="alert alert-warning d-flex justify-content-between align-items-start gap-3">
 
         <div>
-            <strong>Catatan revisi dari Operator:</strong>
-            {{ $pengajuan->catatan_revisi }}
+            @if ($pengajuan->catatan_revisi)
+                <div>
+                    <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Catatan revisi dari Operator:</strong>
+                    {{ $pengajuan->catatan_revisi }}
+                </div>
+            @endif
+
+            @if ($fieldDitandaiRevisi->isNotEmpty())
+                <div class="small mt-2">
+                    <strong>Bagian yang ditandai perlu diperbaiki:</strong>
+                    @foreach ($fieldDitandaiRevisi as $namaField)
+                        <span class="badge text-bg-warning border border-warning-subtle ms-1">{{ $namaField }}</span>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         @if(Route::has('mahasiswa.pengajuan.edit'))
@@ -294,12 +332,69 @@
             ]) }}"
                class="btn btn-warning btn-sm flex-shrink-0">
                 <i class="bi bi-pencil-square me-1"></i>
-                Edit
+                Perbaiki Sekarang
             </a>
         @endif
 
     </div>
 
+@endif
+
+@if($menungguVerifikasi && isset($infoLayanan))
+    @php
+        $hariIniStr = $infoLayanan['tanggal']->toDateString();
+        $antrianMendatang = $pengajuan->antrian_tanggal
+            && $pengajuan->antrian_tanggal->toDateString() > $hariIniStr;
+        $hariBerikutnyaTeks = $infoLayanan['hari_berikutnya']->locale('id')->translatedFormat('l, d F Y');
+    @endphp
+
+    @if(($infoLayanan['status_kehadiran'] ?? 'hadir') === 'izin')
+        <div class="alert alert-warning small">
+            <i class="bi bi-person-x me-1"></i>
+            <strong>Operator sedang izin</strong>
+            @if(!empty($infoLayanan['catatan_izin']))
+                ({{ $infoLayanan['catatan_izin'] }})
+            @endif
+            @if(!empty($infoLayanan['izin_sampai']))
+                sampai <strong>{{ $infoLayanan['izin_sampai']->locale('id')->translatedFormat('l, d F Y') }}</strong>.
+            @else
+                hari ini.
+            @endif
+            Pengajuanmu akan diproses pada hari layanan berikutnya: <strong>{{ $hariBerikutnyaTeks }}</strong>.
+        </div>
+    @elseif($sudahDibukaHariIni && !empty($infoLayanan['melewati_jam_kerja']))
+        <div class="alert alert-info small">
+            <i class="bi bi-clock-history me-1"></i>
+            Jam layanan hari ini telah berakhir ({{ $infoLayanan['jam_selesai'] }} WITA).
+            Pengajuanmu yang belum selesai akan diprioritaskan pada hari layanan berikutnya:
+            <strong>{{ $hariBerikutnyaTeks }}</strong>.
+        </div>
+    @elseif($sudahDibukaHariIni)
+        <div class="alert alert-success small">
+            <i class="bi bi-unlock me-1"></i>
+            Pengajuanmu sudah masuk kuota antrian yang dibuka Operator hari ini dan sedang menunggu giliran pemeriksaan.
+        </div>
+    @elseif($antrianMendatang)
+        <div class="alert alert-info small">
+            <i class="bi bi-calendar-event me-1"></i>
+            Pengajuanmu terjadwal pada antrian hari layanan
+            <strong>{{ $pengajuan->antrian_tanggal->locale('id')->translatedFormat('l, d F Y') }}</strong>.
+        </div>
+    @elseif(!empty($infoLayanan['akhir_pekan']) || !empty($infoLayanan['hari_libur']) || !empty($infoLayanan['melewati_jam_kerja']))
+        <div class="alert alert-info small">
+            <i class="bi bi-clock-history me-1"></i>
+            Pengajuanmu akan diproses pada hari layanan berikutnya:
+            <strong>{{ $hariBerikutnyaTeks }}</strong>.
+        </div>
+    @else
+        <div class="alert alert-light border small">
+            <i class="bi bi-hourglass-split me-1 text-primary"></i>
+            Pengajuanmu sedang menunggu dibuka dalam kuota antrian Operator hari ini
+            (Kuota: <strong>{{ $infoLayanan['kuota'] }}</strong>,
+            Dibuka: <strong>{{ $infoLayanan['sudah_dibuka'] }}</strong>,
+            Sisa: <strong>{{ $infoLayanan['sisa_kuota'] }}</strong>).
+        </div>
+    @endif
 @endif
 
 @if(
@@ -362,27 +457,65 @@
 
         <div class="card mb-3">
 
-            <div class="card-header fw-semibold">
-                Data Isian
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="fw-semibold">Data Isian</span>
+                @if ($revisi && $fieldDitandaiRevisi->isNotEmpty())
+                    <span class="badge text-bg-warning">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        {{ $fieldDitandaiRevisi->count() }} bagian perlu direvisi
+                    </span>
+                @endif
             </div>
 
             <div class="card-body">
 
-                <dl class="row mb-0">
+                @forelse($fields as $f)
+                    @php
+                        $dataField = $dataPerKey->get($f->key);
+                        $ditandai = (bool) ($dataField?->perlu_revisi ?? false);
+                        $sorotRevisi = $revisi && $ditandai;
+                        $infoSudahDiperbaiki = $sudahDiperbaiki && $ditandai;
+                    @endphp
 
-                    @forelse($fields as $f)
-
-                        <dt class="col-sm-4">
+                    <div class="row py-2 {{ $sorotRevisi ? 'px-2 mx-0 mb-2 rounded-3 border border-2 border-warning bg-warning-subtle' : ($infoSudahDiperbaiki ? 'px-2 mx-0 mb-2 rounded-3 border border-info-subtle bg-info-subtle' : 'border-bottom') }}">
+                        <div class="col-sm-4 fw-semibold {{ $sorotRevisi ? 'text-warning-emphasis' : '' }}">
                             {{ $f->label ?? $f->key }}
-                        </dt>
+                            @if ($sorotRevisi)
+                                <div class="mt-1">
+                                    <span class="badge text-bg-warning">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Perlu Direvisi
+                                    </span>
+                                </div>
+                            @elseif ($infoSudahDiperbaiki)
+                                <div class="mt-1">
+                                    <span class="badge text-bg-info">
+                                        <i class="bi bi-arrow-repeat me-1"></i>Bagian Direvisi
+                                    </span>
+                                </div>
+                            @endif
+                        </div>
 
-                        <dd class="col-sm-8">
-                            {{ $isian[$f->key] ?? '-' }}
-                        </dd>
+                        <div class="col-sm-8">
+                            <div>{{ $isian[$f->key] ?? '-' }}</div>
 
-                    @empty
+                            @if ($sorotRevisi)
+                                <div class="small text-warning-emphasis mt-1">
+                                    <i class="bi bi-chat-left-text-fill me-1"></i>
+                                    @if ($dataField?->catatan_revisi)
+                                        <strong>Catatan Operator:</strong> {{ $dataField->catatan_revisi }}
+                                    @else
+                                        Bagian ini ditandai oleh Operator untuk diperbaiki.
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    </div>
 
+                @empty
+
+                    <dl class="row mb-0">
                         @foreach($isian as $key => $value)
+                            @continue(in_array(strtolower((string) $key), ['kepada', 'ditujukan_kepada'], true))
 
                             <dt class="col-sm-4">
                                 {{ $key }}
@@ -393,10 +526,9 @@
                             </dd>
 
                         @endforeach
+                    </dl>
 
-                    @endforelse
-
-                </dl>
+                @endforelse
 
             </div>
 

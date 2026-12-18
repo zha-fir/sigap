@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Mahasiswa\Concerns\MenyediakanInfoLayanan;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\ProgramStudi;
 use App\Models\RiwayatStatus;
 use App\Models\TemplateSurat;
+use App\Services\HariLayananService;
+use App\Services\LayananHarianOperatorService;
 use App\Services\PengajuanStatusService;
 use App\StatusPengajuan;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,6 +22,7 @@ use Illuminate\Validation\ValidationException;
 
 class PengajuanController extends Controller
 {
+    use MenyediakanInfoLayanan;
     private function mahasiswa(): Mahasiswa
     {
         $mahasiswa = auth()->user()->mahasiswa;
@@ -47,6 +52,7 @@ class PengajuanController extends Controller
             'pengajuans' => $pengajuans,
             'statuses' => StatusPengajuan::cases(),
             'statusAktif' => $statusAktif,
+            'infoLayanan' => $this->ambilInfoLayanan(),
         ]);
     }
 
@@ -57,12 +63,22 @@ class PengajuanController extends Controller
         $pengajuan->load([
             'jenisSurat',
             'templateSurat.fields',
+            'data',
             'anggotas.programStudi',
             'lampirans',
             'riwayats.user',
         ]);
 
-        return view('mahasiswa.pengajuan.show', compact('pengajuan'));
+        $infoLayanan = $this->ambilInfoLayanan();
+        $awalHariIniUtc = $infoLayanan['tanggal']->utc();
+        $sudahDibukaHariIni = $pengajuan->dibuka_at !== null
+            && $pengajuan->dibuka_at->gte($awalHariIniUtc);
+
+        return view('mahasiswa.pengajuan.show', [
+            'pengajuan' => $pengajuan,
+            'infoLayanan' => $infoLayanan,
+            'sudahDibukaHariIni' => $sudahDibukaHariIni,
+        ]);
     }
 
 
@@ -78,6 +94,7 @@ class PengajuanController extends Controller
             'templates' => $templates,
             'template' => $template,
             'programStudis' => ProgramStudi::orderBy('nama')->get(),
+            'infoLayanan' => $this->ambilInfoLayanan(),
         ]);
     }
 
@@ -92,6 +109,13 @@ class PengajuanController extends Controller
             $this->pesan(),
             $this->atribut($template)
         );
+
+        if ($ajukan && ! ($this->ambilInfoLayanan()['bisa_ajukan_baru'] ?? false)) {
+            throw ValidationException::withMessages([
+                'kuota' => 'Sisa kuota layanan Operator saat ini 0. Pengajuan surat baru dikunci hingga kuota tersedia kembali.',
+            ]);
+        }
+
         $anggota = $template->perluAnggota()
             ? $this->ambilAnggota($request, $mahasiswa)
             : [];
@@ -124,19 +148,25 @@ class PengajuanController extends Controller
 
         return redirect()
             ->route('mahasiswa.pengajuan.show', $pengajuan)
-            ->with('success', $ajukan ? 'Pengajuan berhasil dikirim ke operator.' : 'Draft berhasil disimpan.');
+            ->with(
+                'success',
+                $ajukan
+                    ? 'Pengajuan berhasil dikirim ke operator. Nomor antrian kamu: ' . $pengajuan->labelAntrian() . '.'
+                    : 'Draft berhasil disimpan.'
+            );
     }
 
     public function edit(Pengajuan $pengajuan)
     {
         $this->izinkanEdit($pengajuan);
 
-        $pengajuan->load(['templateSurat.fields', 'templateSurat.jenisSurat', 'anggotas', 'lampirans']);
+        $pengajuan->load(['templateSurat.fields', 'templateSurat.jenisSurat', 'data', 'anggotas', 'lampirans']);
 
         return view('mahasiswa.pengajuan.edit', [
             'pengajuan' => $pengajuan,
             'template' => $pengajuan->templateSurat,
             'programStudis' => ProgramStudi::orderBy('nama')->get(),
+            'infoLayanan' => $this->ambilInfoLayanan(),
         ]);
     }
 
@@ -147,12 +177,20 @@ class PengajuanController extends Controller
         $mahasiswa = $this->mahasiswa();
         $template = $pengajuan->templateSurat()->with('fields')->firstOrFail();
         $ajukan = $request->input('aksi') === 'ajukan';
+        $dariRevisi = $pengajuan->status === StatusPengajuan::PerluRevisi;
 
         $request->validate(
             $this->aturan($template, $ajukan),
             $this->pesan(),
             $this->atribut($template)
         );
+
+        if ($ajukan && ! $dariRevisi && ! ($this->ambilInfoLayanan()['bisa_ajukan_baru'] ?? false)) {
+            throw ValidationException::withMessages([
+                'kuota' => 'Sisa kuota layanan Operator saat ini 0. Pengajuan surat baru dikunci hingga kuota tersedia kembali.',
+            ]);
+        }
+
         $anggota = $template->perluAnggota()
             ? $this->ambilAnggota($request, $mahasiswa)
             : [];
@@ -165,14 +203,21 @@ class PengajuanController extends Controller
             }
         });
 
+        $pengajuan->refresh();
 
         $asal = in_array($request->query('dari'), ['dashboard', 'notifikasi'], true)
             ? $request->query('dari')
             : null;
 
+        $pesanSukses = match (true) {
+            $ajukan && $dariRevisi => 'Perbaikan berhasil dikirim ulang ke operator. Nomor antrian baru kamu: ' . $pengajuan->labelAntrian() . '.',
+            $ajukan => 'Pengajuan berhasil dikirim ke operator. Nomor antrian kamu: ' . $pengajuan->labelAntrian() . '.',
+            default => 'Perubahan berhasil disimpan.',
+        };
+
         return redirect()
             ->route('mahasiswa.pengajuan.show', ['pengajuan' => $pengajuan, 'dari' => $asal])
-            ->with('success', $ajukan ? 'Pengajuan berhasil dikirim ulang ke operator.' : 'Perubahan berhasil disimpan.');
+            ->with('success', $pesanSukses);
     }
 
     private function izinkanEdit(Pengajuan $pengajuan): void
@@ -206,6 +251,15 @@ class PengajuanController extends Controller
         return $awalan . str_pad((string) $nomor, 3, '0', STR_PAD_LEFT);
     }
 
+    private function adalahFieldTersembunyiMahasiswa(object $field): bool
+    {
+        $key = strtolower((string) ($field->key ?? ''));
+        $label = strtolower((string) ($field->label ?? ''));
+
+        return in_array($key, ['kepada', 'ditujukan_kepada'], true)
+            || str_contains($label, 'ditujukan kepada');
+    }
+
     private function aturan(TemplateSurat $template, bool $ajukan): array
     {
         $aturan = [
@@ -217,6 +271,10 @@ class PengajuanController extends Controller
         ];
 
         foreach ($template->fields as $f) {
+            if ($this->adalahFieldTersembunyiMahasiswa($f)) {
+                continue;
+            }
+
             $dasar = [($ajukan && $f->is_required) ? 'required' : 'nullable'];
 
             $jenis = match ($f->tipe) {
@@ -264,6 +322,10 @@ class PengajuanController extends Controller
         ];
 
         foreach ($template->fields as $f) {
+            if ($this->adalahFieldTersembunyiMahasiswa($f)) {
+                continue;
+            }
+
             $atribut["isian.{$f->key}"] = $f->label;
         }
 
@@ -311,6 +373,17 @@ class PengajuanController extends Controller
     {
         $isian = (array) $request->input('isian', []);
         foreach ($template->fields as $f) {
+            if ($this->adalahFieldTersembunyiMahasiswa($f)) {
+                $adaNilai = $pengajuan->data()->where('key', $f->key)->value('value');
+                if ($adaNilai === null || trim((string) $adaNilai) === '') {
+                    $pengajuan->data()->updateOrCreate(
+                        ['key' => $f->key],
+                        ['value' => 'Koordinator Fakultas Teknik UNG']
+                    );
+                }
+                continue;
+            }
+
             $pengajuan->data()->updateOrCreate(
                 ['key' => $f->key],
                 ['value' => $isian[$f->key] ?? null]
@@ -331,16 +404,38 @@ class PengajuanController extends Controller
 
     private function kirim(Pengajuan $pengajuan): void
     {
-        $tujuan = $pengajuan->status === StatusPengajuan::PerluRevisi
+        $dariRevisi = $pengajuan->status === StatusPengajuan::PerluRevisi;
+        $tujuan = $dariRevisi
             ? StatusPengajuan::SudahDiperbaiki
             : StatusPengajuan::Diajukan;
 
-        $pengajuan->update(['diajukan_at' => now()]);
+        $waktuWita = Carbon::now(LayananHarianOperatorService::ZONA_WAKTU);
+        $tanggalAntrian = app(HariLayananService::class)->tanggalAntrianUntuk($waktuWita);
+        $tanggalAntrianStr = $tanggalAntrian->toDateString();
+
+        $nomorTerakhir = Pengajuan::whereDate('antrian_tanggal', $tanggalAntrianStr)
+            ->lockForUpdate()
+            ->orderByDesc('nomor_antrian')
+            ->value('nomor_antrian');
+
+        $nomorAntrian = ((int) $nomorTerakhir) + 1;
+
+        $pengajuan->update([
+            'diajukan_at' => now(),
+            'nomor_antrian' => $nomorAntrian,
+            'antrian_tanggal' => $tanggalAntrianStr,
+            'dibuka_at' => null,
+        ]);
+
+        $catatanRiwayat = $dariRevisi
+            ? 'Perbaikan dikirim ulang (' . $pengajuan->labelAntrian() . ')'
+            : 'Pengajuan dikirim (' . $pengajuan->labelAntrian() . ')';
 
         app(PengajuanStatusService::class)->ubah(
             $pengajuan,
             $tujuan,
-            auth()->user()
+            auth()->user(),
+            $catatanRiwayat
         );
     }
 }

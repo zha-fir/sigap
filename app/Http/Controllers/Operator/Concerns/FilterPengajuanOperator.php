@@ -18,14 +18,14 @@ trait FilterPengajuanOperator
             return;
         }
 
-        $angkaAntrian = ltrim($cari, '#');
-        $adalahNomorAntrian = $angkaAntrian !== '' && ctype_digit($angkaAntrian);
+        $adalahNomorAntrian = preg_match('/^(?:antrian\s*)?#?(\d+)$/i', trim($cari), $cocokAntrian) === 1;
+        $angkaAntrian = $adalahNomorAntrian ? (int) $cocokAntrian[1] : 0;
 
         $query->where(function (Builder $sub) use ($cari, $angkaAntrian, $adalahNomorAntrian) {
             $sub->where('kode_tiket', 'like', "%{$cari}%")
                 ->when(
                     $adalahNomorAntrian,
-                    fn (Builder $q) => $q->orWhere('nomor_antrian', (int) $angkaAntrian)
+                    fn (Builder $q) => $q->orWhere('nomor_antrian', $angkaAntrian)
                 )
                 ->orWhereHas(
                     'surat',

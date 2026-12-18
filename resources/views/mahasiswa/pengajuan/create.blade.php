@@ -17,6 +17,14 @@
         </a>
     </div>
 
+    @if (isset($infoLayanan))
+        @include('mahasiswa.partials.info-layanan', [
+            'infoLayanan' => $infoLayanan,
+            'compact' => true,
+            'tampilkanEstimasi' => true,
+        ])
+    @endif
+
     @if (! $template)
         <div class="alert alert-warning">
             Belum ada template surat yang aktif. Silakan hubungi admin jurusan.

@@ -8,7 +8,7 @@
         <div>
             <h4 class="fw-bold mb-1">Detail Pengajuan</h4>
             <p class="text-muted small mb-0">
-                {{ $pengajuan->nomor_antrian ? 'Antrian #' . $pengajuan->nomor_antrian . ($pengajuan->antrian_tanggal ? ' (' . $pengajuan->antrian_tanggal->format('d-m-Y') . ')' : '') : $pengajuan->kode_tiket }}
+                {{ $pengajuan->labelAntrian() }}
             </p>
         </div>
 
@@ -86,15 +86,8 @@
 
                     <div class="mb-3">
                         <div class="fw-semibold">Nomor Antrian</div>
-                        <div>
-                            @if($pengajuan->nomor_antrian)
-                                #{{ $pengajuan->nomor_antrian }}
-                                @if($pengajuan->antrian_tanggal)
-                                    <span class="text-muted small">({{ $pengajuan->antrian_tanggal->format('d-m-Y') }})</span>
-                                @endif
-                            @else
-                                {{ $pengajuan->kode_tiket }}
-                            @endif
+                        <div class="fw-semibold">
+                            {{ $pengajuan->labelAntrian() }}
                         </div>
                     </div>
 
@@ -478,12 +471,11 @@
 
                             <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
 
-                                <div class="modal-content">
+                                <form method="POST"
+                                      action="{{ route('operator.pengajuan.revisi', $pengajuan->id) }}"
+                                      class="modal-content">
 
-                                    <form method="POST"
-                                          action="{{ route('operator.pengajuan.revisi', $pengajuan->id) }}">
-
-                                        @csrf
+                                    @csrf
 
                                         <div class="modal-header">
                                             <h5 class="modal-title"
@@ -595,11 +587,10 @@
                                                 Kirim Permintaan Revisi
                                             </button>
 
-                                        </div>
+                                    </div>
 
-                                    </form>
+                                </form>
 
-                                </div>
                             </div>
                         </div>
 
@@ -609,14 +600,13 @@
                              aria-labelledby="judulModalTolak"
                              aria-hidden="true">
 
-                            <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
 
-                                <div class="modal-content">
+                                <form method="POST"
+                                      action="{{ route('operator.pengajuan.tolak', $pengajuan->id) }}"
+                                      class="modal-content">
 
-                                    <form method="POST"
-                                          action="{{ route('operator.pengajuan.tolak', $pengajuan->id) }}">
-
-                                        @csrf
+                                    @csrf
 
                                         <div class="modal-header">
 
@@ -677,11 +667,10 @@
                                                 Konfirmasi Penolakan
                                             </button>
 
-                                        </div>
+                                    </div>
 
-                                    </form>
+                                </form>
 
-                                </div>
                             </div>
                         </div>
 

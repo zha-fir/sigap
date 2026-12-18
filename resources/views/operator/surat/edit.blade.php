@@ -99,7 +99,7 @@
     <div>
         <h1 class="h4 mb-1">Buat Surat</h1>
         <p class="text-muted small mb-0">
-            {{ $pengajuan->nomor_antrian ? 'Antrian #' . $pengajuan->nomor_antrian . ($pengajuan->antrian_tanggal ? ' (' . $pengajuan->antrian_tanggal->format('d-m-Y') . ')' : '') : $pengajuan->kode_tiket }} —
+            {{ $pengajuan->labelAntrian() }} —
             {{ $pengajuan->mahasiswa?->user?->name ?? '-' }}
             ({{ $pengajuan->jenisSurat?->nama ?? '-' }})
         </p>

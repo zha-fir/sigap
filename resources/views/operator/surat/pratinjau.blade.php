@@ -13,7 +13,7 @@
 
         <p class="text-muted small mb-0 d-flex align-items-center gap-2 flex-wrap">
             <span>
-                {{ $pengajuan->nomor_antrian ? 'Antrian #' . $pengajuan->nomor_antrian . ($pengajuan->antrian_tanggal ? ' (' . $pengajuan->antrian_tanggal->format('d-m-Y') . ')' : '') : $pengajuan->kode_tiket }}
+                {{ $pengajuan->labelAntrian() }}
                 ·
                 {{ $pengajuan->mahasiswa?->user?->name ?? '-' }}
             </span>

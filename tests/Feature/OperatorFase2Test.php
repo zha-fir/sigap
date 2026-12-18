@@ -576,13 +576,14 @@ class OperatorFase2Test extends TestCase
                 'status' => 'verifikasi',
                 'kesiapan' => 'menunggu_kuota',
                 'angkatan' => '2023',
-                'cari' => '#12',
+                'cari' => 'Antrian 012',
                 'basis_tanggal' => 'antrian',
                 'tanggal_dari' => '2026-12-21',
                 'tanggal_sampai' => '2026-12-21',
                 'urut' => 'antrian_asc',
             ]))
             ->assertOk()
+            ->assertSee('Antrian 012 · 21/12/2026')
             ->assertSee('Zulham Arsip')
             ->assertDontSee('Mahasiswa Uji');
 

@@ -59,8 +59,8 @@
                                     {{ $pengajuans->firstItem() + $loop->index }}
                                 </td>
 
-                                <td class="text-nowrap">
-                                    {{ $item->nomor_antrian ? '#' . $item->nomor_antrian : $item->kode_tiket }}
+                                <td class="fw-semibold text-nowrap">
+                                    {{ $item->labelAntrian() }}
                                 </td>
 
                                 <td>
