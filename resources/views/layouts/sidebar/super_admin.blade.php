@@ -1,39 +1,55 @@
-<ul class="nav nav-pills flex-column gap-1">
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" 
-            href="{{ route('admin.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+<ul class="sigap-nav">
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
+           href="{{ route('admin.dashboard') }}" data-tooltip="Dashboard">
+            <span class="sigap-nav-icon"><i class="bi bi-speedometer2"></i></span>
+            <span class="sigap-nav-label">Dashboard</span>
+        </a>
     </li>
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
-           href="{{ route('admin.users.index') }}"><i class="bi bi-people me-2"></i>Kelola Pengguna</a>
-    </li>
-
-    <li class="text-uppercase small text-white-50 mt-3 px-3">Data Master</li>
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.program-studi.*') ? 'active' : '' }}"
-           href="{{ route('admin.program-studi.index') }}"><i class="bi bi-mortarboard me-2"></i></i>Program Studi</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.jenis-surat.*') ? 'active' : '' }}"
-           href="{{ route('admin.jenis-surat.index') }}"><i class="bi bi-file-earmark me-2"></i>Jenis Surat</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.template.*') ? 'active' : '' }}"
-           href="{{ route('admin.template.index') }}"><i class="bi bi-file-earmark-text me-2"></i>Template Surat</a>
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
+           href="{{ route('admin.users.index') }}" data-tooltip="Kelola Pengguna">
+            <span class="sigap-nav-icon"><i class="bi bi-people"></i></span>
+            <span class="sigap-nav-label">Kelola Pengguna</span>
+        </a>
     </li>
 
-    <li class="text-uppercase small text-white-50 mt-3 px-3">Sistem</li>
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}"
-           href="{{ route('admin.pengaturan.edit') }}"><i class="bi bi-gear me-2"></i>Pengaturan</a>
+    <li class="sigap-nav-section">Data Master</li>
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.program-studi.*') ? 'active' : '' }}"
+           href="{{ route('admin.program-studi.index') }}" data-tooltip="Program Studi">
+            <span class="sigap-nav-icon"><i class="bi bi-mortarboard"></i></span>
+            <span class="sigap-nav-label">Program Studi</span>
+        </a>
+    </li>
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.jenis-surat.*') ? 'active' : '' }}"
+           href="{{ route('admin.jenis-surat.index') }}" data-tooltip="Jenis Surat">
+            <span class="sigap-nav-icon"><i class="bi bi-file-earmark"></i></span>
+            <span class="sigap-nav-label">Jenis Surat</span>
+        </a>
+    </li>
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.template.*') ? 'active' : '' }}"
+           href="{{ route('admin.template.index') }}" data-tooltip="Template Surat">
+            <span class="sigap-nav-icon"><i class="bi bi-file-earmark-text"></i></span>
+            <span class="sigap-nav-label">Template Surat</span>
+        </a>
     </li>
 
-    <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.hari-libur.*') ? 'active' : '' }}"
-        href="{{ route('admin.hari-libur.index') }}"><i class="bi bi-calendar-x me-2"></i>Hari Libur</a>
+    <li class="sigap-nav-section">Sistem</li>
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}"
+           href="{{ route('admin.pengaturan.edit') }}" data-tooltip="Pengaturan">
+            <span class="sigap-nav-icon"><i class="bi bi-gear"></i></span>
+            <span class="sigap-nav-label">Pengaturan</span>
+        </a>
     </li>
-    {{-- <li class="nav-item">
-        <a class="nav-link text-white {{ request()->routeIs('admin.log.*') ? 'active' : '' }}"
-           href="{{ route('admin.log.index') }}"><i class="bi bi-clock-history me-2"></i>Log Aktivitas</a>
-    </li> --}}
+    <li>
+        <a class="sigap-nav-link {{ request()->routeIs('admin.hari-libur.*') ? 'active' : '' }}"
+           href="{{ route('admin.hari-libur.index') }}" data-tooltip="Hari Libur">
+            <span class="sigap-nav-icon"><i class="bi bi-calendar-x"></i></span>
+            <span class="sigap-nav-label">Hari Libur</span>
+        </a>
+    </li>
 </ul>

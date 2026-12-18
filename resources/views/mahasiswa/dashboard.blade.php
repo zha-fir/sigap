@@ -3,61 +3,66 @@
 @section('title', 'Dashboard Mahasiswa')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-start mb-3">
+    <div class="page-head">
         <div>
-            <h1 class="h3 fw-bold mb-1">Dashboard Mahasiswa</h1>
-            <span class="text-muted">Selamat datang, {{ auth()->user()->name }}.</span>
+            <h1 class="page-head-title">Dashboard Mahasiswa</h1>
+            <p class="page-head-sub">Pantau pengajuan surat dan status layanan Anda.</p>
         </div>
         @if (Route::has('mahasiswa.pengajuan.create'))
             @if ($infoLayanan['bisa_ajukan_baru'] ?? false)
-                {{-- BARU: membawa dari=dashboard --}}
                 <a href="{{ route('mahasiswa.pengajuan.create', ['dari' => 'dashboard']) }}" class="btn btn-primary">
-                    <i class="bi bi-plus-lg me-1"></i>Ajukan Surat Baru
+                    <i class="bi bi-plus-lg"></i>Ajukan Surat Baru
                 </a>
             @else
                 <button type="button"
                         class="btn btn-secondary"
                         disabled
                         title="Sisa kuota layanan hari ini 0. Pengajuan surat baru dikunci sementara.">
-                    <i class="bi bi-lock me-1"></i>Ajukan Surat Baru (Kuota Habis)
+                    <i class="bi bi-lock"></i>Ajukan Surat Baru (Kuota Habis)
                 </button>
             @endif
         @endif
     </div>
 
-    <div class="rounded-4 text-white p-4 mb-4" style="background: #172554;">
-        <div class="small fw-semibold text-uppercase mb-1" style="color: #5eead4; letter-spacing: .05em;">
-            Sistem Informasi Administrasi
-        </div>
-        <h2 class="h4 fw-bold mb-1">Halo, {{ auth()->user()->name }}!</h2>
-        <p class="mb-0">
-            Kamu punya <strong>{{ $totalPengajuan }}</strong> pengajuan surat.
-            Pantau status dan riwayatnya di sini.
-        </p>
-    </div>
+    <x-welcome-card />
 
     @if (isset($infoLayanan))
         @include('mahasiswa.partials.info-layanan', ['infoLayanan' => $infoLayanan])
     @endif
 
-    <h2 class="h5 fw-bold mb-3">Ringkasan Aktivitas</h2>
-    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-2 mb-4">
+    <h2 class="section-title">Ringkasan Aktivitas</h2>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
         <div class="col">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body py-2 px-3">
-                    <div class="text-muted small text-truncate">Total Pengajuan</div>
-                    <div class="fs-5 fw-bold">{{ $totalPengajuan }}</div>
+            <div class="card stat-card">
+                <div class="card-body">
+                    <div>
+                        <p class="stat-label">Total Pengajuan</p>
+                        <p class="stat-value">{{ $totalPengajuan }}</p>
+                    </div>
+                    <span class="stat-icon stat-icon-sky"><i class="bi bi-folder2-open"></i></span>
                 </div>
             </div>
         </div>
         @foreach ($ringkasan as $r)
+            @php
+                $ikonKartu = match ($r['status']) {
+                    \App\StatusPengajuan::Diajukan => ['bi-send', 'stat-icon-sky'],
+                    \App\StatusPengajuan::PerluRevisi => ['bi-exclamation-triangle', 'stat-icon-amber'],
+                    \App\StatusPengajuan::SudahDiperbaiki => ['bi-arrow-repeat', 'stat-icon-sky'],
+                    \App\StatusPengajuan::SiapDiambil => ['bi-check2-circle', 'stat-icon-green'],
+                    default => ['bi-file-earmark-text', 'stat-icon-sky'],
+                };
+            @endphp
             <div class="col">
                 <a href="{{ Route::has('mahasiswa.pengajuan.index') ? route('mahasiswa.pengajuan.index', ['status' => $r['status']->value]) : '#' }}"
-                   class="text-decoration-none text-body d-block h-100">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body py-2 px-3">
-                            <div class="text-muted small text-truncate" title="{{ $r['status']->label() }}">{{ $r['status']->label() }}</div>
-                            <div class="fs-5 fw-bold">{{ $r['total'] }}</div>
+                   class="stat-link" title="{{ $r['status']->label() }}">
+                    <div class="card stat-card">
+                        <div class="card-body">
+                            <div class="min-w-0">
+                                <p class="stat-label text-truncate">{{ $r['status']->label() }}</p>
+                                <p class="stat-value">{{ $r['total'] }}</p>
+                            </div>
+                            <span class="stat-icon {{ $ikonKartu[1] }}"><i class="bi {{ $ikonKartu[0] }}"></i></span>
                         </div>
                     </div>
                 </a>
@@ -65,14 +70,16 @@
         @endforeach
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <span class="fw-semibold">Pengajuan Terbaru</span>
-            <a href="{{ route('mahasiswa.pengajuan.index') }}" class="small">Lihat semua</a>
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-clock-history me-2 text-primary"></i>Pengajuan Terbaru</span>
+            <a href="{{ route('mahasiswa.pengajuan.index') }}" class="small text-decoration-none fw-semibold">
+                Lihat semua <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+            <table class="table table-hover align-middle">
+                <thead>
                     <tr>
                         <th>Nomor Antrian</th>
                         <th>Jenis Surat</th>
@@ -90,7 +97,7 @@
                                 : 0;
                         @endphp
                         <tr>
-                            <td class="fw-semibold">
+                            <td class="fw-semibold text-nowrap">
                                 @if ($p->nomor_antrian && $p->antrian_tanggal)
                                     {{ $p->labelAntrian() }}
                                 @elseif ($p->status === \App\StatusPengajuan::Draft)
@@ -114,12 +121,17 @@
                                        class="btn btn-sm btn-warning me-1">Perbaiki</a>
                                 @endif
                                 <a href="{{ route('mahasiswa.pengajuan.show', ['pengajuan' => $p, 'dari' => 'dashboard']) }}"
-                                class="btn btn-sm btn-outline-primary">Detail</a>
+                                   class="btn btn-sm btn-outline-primary">Detail</a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-4">Belum ada pengajuan.</td>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <i class="bi bi-inbox"></i>
+                                    Belum ada pengajuan.
+                                </div>
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

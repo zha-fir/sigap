@@ -98,7 +98,7 @@
                         Pratinjau isi surat yang telah ditandatangani Ketua Jurusan.
                     </p>
                 </div>
-                <i class="bi bi-file-earmark-check fs-3" style="color: #0d9488;"></i>
+                <i class="bi bi-file-earmark-check fs-3" style="color: #075985;"></i>
             </div>
 
             <div class="p-4 p-md-5 border rounded-3"

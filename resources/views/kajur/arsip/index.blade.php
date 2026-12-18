@@ -20,7 +20,7 @@
         </div>
 
         <span class="badge rounded-pill px-3 py-2"
-              style="background: #ccfbf1; color: #0f766e;">
+              style="background: #E0F2FE; color: #075985;">
             <i class="bi bi-archive me-1"></i>
             {{ $jenisAktif ? $jenisAktif->nama : 'Semua Jenis Surat' }}
         </span>
@@ -31,7 +31,7 @@
         <div class="card-body p-4">
             <div class="d-flex align-items-center">
                 <div class="rounded-3 p-3 me-3"
-                     style="background: #ccfbf1; color: #0f766e;">
+                     style="background: #E0F2FE; color: #075985;">
                     <i class="bi bi-file-earmark-check fs-3"></i>
                 </div>
                 <div>
@@ -49,14 +49,14 @@
     <div class="d-flex flex-wrap gap-2 mb-4">
         <a href="{{ route('kajur.arsip.index', array_filter(['cari' => $cari, 'dari' => $tanggalDari, 'sampai' => $tanggalSampai])) }}"
            class="btn btn-sm {{ !$jenisAktif ? 'text-white' : 'btn-outline-secondary bg-white' }}"
-           @if (!$jenisAktif) style="background: #0d9488;" @endif>
+           @if (!$jenisAktif) style="background: #075985;" @endif>
             Semua Jenis
         </a>
 
         @foreach ($jenisSurats as $jenis)
             <a href="{{ route('kajur.arsip.index', array_filter(['jenis' => $jenis->kode, 'cari' => $cari, 'dari' => $tanggalDari, 'sampai' => $tanggalSampai])) }}"
                class="btn btn-sm {{ $jenisAktif?->id === $jenis->id ? 'text-white' : 'btn-outline-secondary bg-white' }}"
-               @if ($jenisAktif?->id === $jenis->id) style="background: #0d9488;" @endif>
+               @if ($jenisAktif?->id === $jenis->id) style="background: #075985;" @endif>
                 {{ $jenis->nama }}
             </a>
         @endforeach
@@ -112,7 +112,7 @@
 
                     <button type="submit"
                             class="btn btn-sm text-white"
-                            style="background: #0d9488;">
+                            style="background: #075985;">
                         <i class="bi bi-search me-1"></i> Cari
                     </button>
 
@@ -188,7 +188,7 @@
                                 <td class="text-center">
                                     <a href="{{ route('kajur.arsip.show', $pengajuan) }}"
                                        class="btn btn-sm text-white"
-                                       style="background: #0d9488;">
+                                       style="background: #075985;">
                                         <i class="bi bi-eye me-1"></i> Detail
                                     </a>
                                 </td>

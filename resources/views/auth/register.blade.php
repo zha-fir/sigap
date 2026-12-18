@@ -102,7 +102,7 @@
                             </div>
                         </div>
 
-                        <button class="btn btn-brand w-100">Daftar</button>
+                        <button class="btn btn-primary w-100">Daftar</button>
                     </form>
 
                     <p class="small text-muted mt-3 mb-0">
