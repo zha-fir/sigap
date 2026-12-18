@@ -360,16 +360,7 @@
                         <td>{{ $pengajuans->firstItem() + $loop->index }}</td>
 
                         <td class="fw-semibold text-nowrap">
-                            @if($item->nomor_antrian)
-                                #{{ $item->nomor_antrian }}
-                                @if($item->antrian_tanggal)
-                                    <small class="d-block text-muted fw-normal">
-                                        {{ $item->antrian_tanggal->format('d-m-Y') }}
-                                    </small>
-                                @endif
-                            @else
-                                {{ $item->kode_tiket }}
-                            @endif
+                            <div>{{ $item->labelAntrian() }}</div>
 
                             @if(in_array($item->status, [\App\StatusPengajuan::Diajukan, \App\StatusPengajuan::SudahDiperbaiki], true))
                                 @if($dibukaHariIni)

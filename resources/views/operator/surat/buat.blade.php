@@ -35,14 +35,7 @@
                             </td>
 
                             <td class="fw-semibold text-nowrap">
-                                @if($item->nomor_antrian)
-                                    #{{ $item->nomor_antrian }}
-                                    @if($item->antrian_tanggal)
-                                        <small class="text-muted fw-normal">({{ $item->antrian_tanggal->format('d-m-Y') }})</small>
-                                    @endif
-                                @else
-                                    {{ $item->kode_tiket }}
-                                @endif
+                                {{ $item->labelAntrian() }}
                             </td>
 
                             <td>

@@ -317,7 +317,7 @@
                         <td>{{ $pengajuans->firstItem() + $loop->index }}</td>
 
                         <td class="fw-semibold text-nowrap">
-                            {{ $item->nomor_antrian ? '#' . $item->nomor_antrian : $item->kode_tiket }}
+                            {{ $item->labelAntrian() }}
                         </td>
 
                         <td class="text-nowrap">

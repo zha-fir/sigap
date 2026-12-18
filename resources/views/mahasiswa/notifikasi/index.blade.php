@@ -22,8 +22,12 @@
                     <div class="d-flex justify-content-between align-items-start gap-3">
                         <div>
                             <div class="fw-semibold">
-                                {{-- BARU: tambah label --}}
-                                No. Antrian: {{ $n->pengajuan->kode_tiket }}
+                                @php
+                                    $labelAntrianNotif = ($n->pengajuan->nomor_antrian && $n->pengajuan->antrian_tanggal)
+                                        ? $n->pengajuan->labelAntrian()
+                                        : ($n->pengajuan->status === \App\StatusPengajuan::Draft ? 'Belum ada (Draft)' : $n->pengajuan->labelAntrian());
+                                @endphp
+                                Nomor Antrian: {{ $labelAntrianNotif }}
                                 <span class="text-muted fw-normal">&middot; {{ $n->pengajuan->jenisSurat->nama ?? '-' }}</span>
                             </div>
                             <div class="small">
