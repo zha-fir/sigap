@@ -43,7 +43,7 @@
                     </div>
                     <div class="col-3">
                         <div class="border rounded p-2 bg-light">
-                            <div class="small text-muted">Dibuka</div>
+                            <div class="small text-muted">Terpakai</div>
                             <div class="h5 fw-bold mb-0">{{ $ringkasanLayanan['sudah_dibuka'] }}</div>
                         </div>
                     </div>
@@ -102,7 +102,7 @@
                     <button type="submit"
                             class="btn btn-primary btn-sm"
                             @disabled(!$ringkasanLayanan['bisa_buka_antrian'])>
-                        Simpan &amp; Buka Antrian
+                        Simpan Kuota
                     </button>
                 </form>
 

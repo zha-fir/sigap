@@ -87,7 +87,6 @@ class VerifikasiController extends Controller
         LayananHarianOperatorService $layanan
     ) {
         $hariIni = $layanan->sekarang()->startOfDay();
-        $awalHariIniUtc = $hariIni->utc();
 
         if (! $layanan->adalahHariLayanan($hariIni)) {
             throw ValidationException::withMessages([
@@ -95,7 +94,7 @@ class VerifikasiController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($pengajuan, $service, $awalHariIniUtc) {
+        DB::transaction(function () use ($pengajuan, $service) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -106,12 +105,6 @@ class VerifikasiController extends Controller
             ], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Pengajuan tidak dapat diterima.'
-                ]);
-            }
-
-            if (! $data->dibuka_at || $data->dibuka_at->lt($awalHariIniUtc)) {
-                throw ValidationException::withMessages([
-                    'status' => 'Pengajuan belum dibuka dalam kuota antrian hari ini.'
                 ]);
             }
 
@@ -149,7 +142,6 @@ class VerifikasiController extends Controller
         ]);
 
         $hariIni = $layanan->sekarang()->startOfDay();
-        $awalHariIniUtc = $hariIni->utc();
 
         if (! $layanan->adalahHariLayanan($hariIni)) {
             throw ValidationException::withMessages([
@@ -160,8 +152,7 @@ class VerifikasiController extends Controller
         DB::transaction(function () use (
             $pengajuan,
             $service,
-            $validated,
-            $awalHariIniUtc
+            $validated
         ) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
@@ -174,15 +165,6 @@ class VerifikasiController extends Controller
             ], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Pengajuan tidak dapat direvisi.'
-                ]);
-            }
-
-            if (
-                $data->status !== StatusPengajuan::Diproses
-                && (! $data->dibuka_at || $data->dibuka_at->lt($awalHariIniUtc))
-            ) {
-                throw ValidationException::withMessages([
-                    'status' => 'Pengajuan belum dibuka dalam kuota antrian hari ini.'
                 ]);
             }
 
@@ -249,7 +231,6 @@ class VerifikasiController extends Controller
         ]);
 
         $hariIni = $layanan->sekarang()->startOfDay();
-        $awalHariIniUtc = $hariIni->utc();
 
         if (! $layanan->adalahHariLayanan($hariIni)) {
             throw ValidationException::withMessages([
@@ -260,8 +241,7 @@ class VerifikasiController extends Controller
         DB::transaction(function () use (
             $pengajuan,
             $service,
-            $validated,
-            $awalHariIniUtc
+            $validated
         ) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
@@ -274,15 +254,6 @@ class VerifikasiController extends Controller
             ], true)) {
                 throw ValidationException::withMessages([
                     'status' => 'Pengajuan tidak dapat ditolak.'
-                ]);
-            }
-
-            if (
-                $data->status !== StatusPengajuan::Diproses
-                && (! $data->dibuka_at || $data->dibuka_at->lt($awalHariIniUtc))
-            ) {
-                throw ValidationException::withMessages([
-                    'status' => 'Pengajuan belum dibuka dalam kuota antrian hari ini.'
                 ]);
             }
 

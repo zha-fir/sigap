@@ -13,28 +13,13 @@
     @if(isset($ringkasanLayanan))
         <div class="d-flex align-items-center flex-wrap gap-2">
             <span class="small text-muted">
-                Kuota: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}/{{ $ringkasanLayanan['kuota'] }}</strong>
+                Kuota: <strong>{{ $ringkasanLayanan['kuota'] }}</strong>
+                · Terpakai: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}</strong>
+                · Sisa: <strong>{{ $ringkasanLayanan['sisa_kuota'] }}</strong>
             </span>
 
-            @if($ringkasanLayanan['bisa_buka_antrian'] && $ringkasanLayanan['kuota'] === 0 && $ringkasanLayanan['menunggu_dibuka'] > 0)
-                <form method="POST" action="{{ route('operator.layanan.kuota') }}" class="m-0">
-                    @csrf
-                    <input type="hidden" name="kuota" value="10">
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i class="bi bi-unlock me-1"></i>Buka Antrian Hari Ini (10)
-                    </button>
-                </form>
-            @elseif($ringkasanLayanan['bisa_buka_antrian'] && $ringkasanLayanan['sisa_kuota'] > 0 && $ringkasanLayanan['menunggu_dibuka'] > 0)
-                <form method="POST" action="{{ route('operator.layanan.buka') }}" class="m-0">
-                    @csrf
-                    <button type="submit" class="btn btn-success btn-sm">
-                        <i class="bi bi-unlock me-1"></i>Buka Antrian ({{ $ringkasanLayanan['sisa_kuota'] }} slot)
-                    </button>
-                </form>
-            @endif
-
             <a href="{{ route('operator.layanan.index') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-sliders me-1"></i>Atur Layanan
+                <i class="bi bi-sliders me-1"></i>Atur Kuota &amp; Layanan
             </a>
         </div>
     @endif
