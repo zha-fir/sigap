@@ -93,7 +93,7 @@
                     </div>
                     <div class="col-4">
                         <div class="rounded-3 bg-light border p-2 h-100">
-                            <div class="small text-muted">Sudah Dibuka</div>
+                            <div class="small text-muted">Terpakai</div>
                             <div class="fs-5 fw-bold text-dark">{{ $sudahDibuka }}</div>
                         </div>
                     </div>

@@ -63,9 +63,8 @@
                 <span class="badge text-bg-success">Hadir</span>
             @endif
             · Kuota: <strong>{{ $ringkasanLayanan['kuota'] }}</strong>
-            · Dibuka: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}</strong>
-            · Sisa: <strong>{{ $ringkasanLayanan['sisa_kuota'] }}</strong>
-            · Menunggu: <strong>{{ $ringkasanLayanan['menunggu_dibuka'] }}</strong>
+            · Terpakai: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}</strong>
+            · Sisa Kuota: <strong>{{ $ringkasanLayanan['sisa_kuota'] }}</strong>
             @if(!empty($ringkasanLayanan['catatan_pergeseran']))
                 <div class="text-warning-emphasis mt-1">
                     <i class="bi bi-clock-history me-1"></i>{{ $ringkasanLayanan['catatan_pergeseran'] }}

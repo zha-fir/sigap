@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Mahasiswa;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Mahasiswa\Concerns\MenyediakanInfoLayanan;
+use App\Models\HariLibur;
+use App\Models\LayananHarian;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\ProgramStudi;
@@ -410,6 +412,32 @@ class PengajuanController extends Controller
             : StatusPengajuan::Diajukan;
 
         $waktuWita = Carbon::now(LayananHarianOperatorService::ZONA_WAKTU);
+        $hariIni = $waktuWita->copy()->startOfDay();
+        $awalUtc = $hariIni->copy()->utc();
+        $akhirUtc = $hariIni->copy()->endOfDay()->utc();
+
+        if (! $dariRevisi) {
+            $hariLibur = HariLibur::whereDate('tanggal', $hariIni->toDateString())->exists();
+            $layanan = LayananHarian::whereDate('tanggal', $hariIni->toDateString())
+                ->lockForUpdate()
+                ->first();
+
+            $izinAktif = $layanan && $layanan->status_kehadiran === 'izin';
+            $kuota = ($hariIni->isWeekend() || $hariLibur || $izinAktif)
+                ? 0
+                : (int) ($layanan?->kuota ?? 0);
+
+            $terpakai = Pengajuan::whereBetween('dibuka_at', [$awalUtc, $akhirUtc])
+                ->lockForUpdate()
+                ->count();
+
+            if ($kuota <= 0 || $terpakai >= $kuota) {
+                throw ValidationException::withMessages([
+                    'kuota' => 'Sisa kuota layanan Operator saat ini 0. Pengajuan surat baru dikunci hingga kuota tersedia kembali.',
+                ]);
+            }
+        }
+
         $tanggalAntrian = app(HariLayananService::class)->tanggalAntrianUntuk($waktuWita);
         $tanggalAntrianStr = $tanggalAntrian->toDateString();
 
@@ -424,7 +452,7 @@ class PengajuanController extends Controller
             'diajukan_at' => now(),
             'nomor_antrian' => $nomorAntrian,
             'antrian_tanggal' => $tanggalAntrianStr,
-            'dibuka_at' => null,
+            'dibuka_at' => $dariRevisi ? $pengajuan->dibuka_at : now(),
         ]);
 
         $catatanRiwayat = $dariRevisi

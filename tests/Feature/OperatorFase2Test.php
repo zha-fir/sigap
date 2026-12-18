@@ -285,12 +285,7 @@ class OperatorFase2Test extends TestCase
             ->assertOk()
             ->assertSee('Pengaturan Layanan');
 
-        // Belum dibuka tidak boleh diverifikasi
-        $this->actingAs($operator)
-            ->post(route('operator.pengajuan.terima', $p1))
-            ->assertSessionHasErrors('status');
-
-        // Operator atur kuota = 1 dan buka antrian
+        // Operator atur kuota = 1 dan membuka 1 pengajuan tertunda
         $this->actingAs($operator)
             ->post(route('operator.layanan.kuota'), ['kuota' => 1])
             ->assertRedirect();

@@ -163,7 +163,7 @@ class MahasiswaFase2Test extends TestCase
         $this->assertEquals(StatusPengajuan::Diajukan, $draft->status);
         $this->assertEquals(1, $draft->nomor_antrian);
         $this->assertEquals('2026-12-21', $draft->antrian_tanggal->toDateString());
-        $this->assertNull($draft->dibuka_at);
+        $this->assertNotNull($draft->dibuka_at);
 
         // 3. Pengajuan kedua langsung diajukan pada hari sama -> mendapat nomor antrian 2
         $this->actingAs($userMhs)
@@ -214,7 +214,8 @@ class MahasiswaFase2Test extends TestCase
         $this->assertEquals(StatusPengajuan::SudahDiperbaiki, $draft->status);
         $this->assertEquals(3, $draft->nomor_antrian);
         $this->assertEquals('2026-12-21', $draft->antrian_tanggal->toDateString());
-        $this->assertNull($draft->dibuka_at);
+        $this->assertNotNull($draft->dibuka_at);
+        $this->assertEquals(8, app(\App\Services\LayananHarianOperatorService::class)->ringkasanHariIni()['sisa_kuota']);
 
         // Penanda revisi tetap bertahan hingga operator menerima pengajuan
         $this->assertTrue($fieldLokasi->fresh()->perlu_revisi);
@@ -403,7 +404,7 @@ class MahasiswaFase2Test extends TestCase
             ->assertSee('Operator Hadir')
             ->assertSee('Kuota Hari Ini')
             ->assertSee('10')
-            ->assertSee('Sudah Dibuka')
+            ->assertSee('Terpakai')
             ->assertSee('Sisa Kuota')
             ->assertSee('9');
 
@@ -496,7 +497,7 @@ class MahasiswaFase2Test extends TestCase
         $operator = $this->buatOperator();
         $template = $this->buatTemplateDenganBeberapaField();
 
-        // Kuota 2 dan sudah dibuka 2 -> sisa kuota 0
+        // Operator atur kuota = 2 -> otomatis sisa kuota 2
         LayananHarian::create([
             'tanggal' => '2026-12-21',
             'kuota' => 2,
@@ -504,19 +505,22 @@ class MahasiswaFase2Test extends TestCase
             'operator_id' => $operator->id,
         ]);
 
+        // 2 mahasiswa mengajukan -> sisa kuota otomatis berkurang menjadi 1 lalu 0
         for ($i = 1; $i <= 2; $i++) {
-            Pengajuan::create([
-                'kode_tiket' => 'PJ-PENUH-' . $i,
-                'mahasiswa_id' => $mhs->id,
-                'jenis_surat_id' => $template->jenis_surat_id,
-                'template_surat_id' => $template->id,
-                'status' => StatusPengajuan::Diajukan,
-                'diajukan_at' => $senin->utc(),
-                'nomor_antrian' => $i,
-                'antrian_tanggal' => '2026-12-21',
-                'dibuka_at' => $senin->utc(),
-            ]);
+            $this->actingAs($userMhs)
+                ->post(route('mahasiswa.pengajuan.store'), [
+                    'template_surat_id' => $template->id,
+                    'aksi' => 'ajukan',
+                    'isian' => [
+                        'nama_lokasi' => 'Instansi ' . $i,
+                        'judul_kegiatan' => 'Observasi ' . $i,
+                        'tanggal_mulai' => '2026-12-28',
+                    ],
+                ])
+                ->assertRedirect();
         }
+
+        $this->assertEquals(0, app(\App\Services\LayananHarianOperatorService::class)->ringkasanHariIni()['sisa_kuota']);
 
         // UI Mahasiswa mengunci tombol Ajukan Surat Baru & Ajukan
         $this->actingAs($userMhs)

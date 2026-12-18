@@ -357,7 +357,7 @@
                                 \App\StatusPengajuan::Diajukan,
                                 \App\StatusPengajuan::SudahDiperbaiki,
                             ], true);
-                            $terkunciKuota = $butuhDibuka && !($sudahDibukaHariIni ?? false);
+                            $hariLayananTutup = ! ($ringkasanLayanan['bisa_buka_antrian'] ?? true);
                         @endphp
 
                         @if($pengajuan->status === \App\StatusPengajuan::SudahDiperbaiki)
@@ -367,30 +367,10 @@
                             </div>
                         @endif
 
-                        @if($terkunciKuota)
-                            <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                                <div class="small">
-                                    <strong>Belum dibuka dalam antrian hari ini.</strong>
-                                    Hanya pengajuan yang sudah dibuka dalam kuota harian yang dapat diverifikasi.
-                                </div>
-
-                                <div class="d-flex gap-2">
-                                    @if(($ringkasanLayanan['bisa_buka_antrian'] ?? false) && ($ringkasanLayanan['sisa_kuota'] ?? 0) > 0)
-                                        <form method="POST"
-                                              action="{{ route('operator.pengajuan.buka', $pengajuan->id) }}"
-                                              class="m-0">
-                                            @csrf
-                                            <button type="submit" class="btn btn-primary btn-sm">
-                                                <i class="bi bi-unlock me-1"></i>
-                                                Buka Pengajuan Ini
-                                            </button>
-                                        </form>
-                                    @endif
-
-                                    <a href="{{ route('operator.dashboard') }}" class="btn btn-outline-secondary btn-sm">
-                                        Atur Kuota di Dashboard
-                                    </a>
-                                </div>
+                        @if($hariLayananTutup)
+                            <div class="alert alert-warning small mb-3">
+                                <i class="bi bi-calendar-x me-1"></i>
+                                Hari ini bukan hari layanan aktif atau Operator sedang berstatus izin.
                             </div>
                         @endif
 
@@ -425,7 +405,7 @@
 
                                         <button type="submit"
                                                 class="btn btn-success btn-sm"
-                                                @disabled($terkunciKuota)>
+                                                @disabled($hariLayananTutup)>
                                             <i class="bi bi-check-circle me-1"></i>
                                             Terima Pengajuan
                                         </button>
@@ -446,7 +426,7 @@
                                         class="btn btn-warning btn-sm"
                                         data-bs-toggle="modal"
                                         data-bs-target="#modalRevisiOperator"
-                                        @disabled($terkunciKuota)>
+                                        @disabled($hariLayananTutup)>
                                     <i class="bi bi-pencil-square me-1"></i>
                                     Minta Revisi
                                 </button>
@@ -455,7 +435,7 @@
                                         class="btn btn-danger btn-sm"
                                         data-bs-toggle="modal"
                                         data-bs-target="#modalTolakOperator"
-                                        @disabled($terkunciKuota)>
+                                        @disabled($hariLayananTutup)>
                                     <i class="bi bi-x-circle me-1"></i>
                                     Tolak
                                 </button>
