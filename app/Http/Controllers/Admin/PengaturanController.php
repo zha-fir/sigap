@@ -23,6 +23,8 @@ class PengaturanController extends Controller
             'jam_kerja_mulai'        => ['required', 'date_format:H:i'],
             'jam_kerja_selesai'      => ['required', 'date_format:H:i', 'after:jam_kerja_mulai'],
             'estimasi_proses_hari'   => ['required', 'integer', 'min:1', 'max:30'],
+            'kuota_default_harian'   => ['required', 'integer', 'min:0', 'max:500'],
+            'batas_pengambilan_hari' => ['required', 'integer', 'min:1', 'max:90'],
         ]);
 
         foreach ($data as $key => $value) {
