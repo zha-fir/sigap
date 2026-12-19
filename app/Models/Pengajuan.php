@@ -12,8 +12,20 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pengajuan extends Model
 {
-    protected $fillable = ['kode_tiket', 'mahasiswa_id', 'jenis_surat_id', 'template_surat_id',
-                       'status', 'catatan_revisi', 'alasan_tolak', 'diajukan_at', 'nomor_antrian', 'antrian_tanggal', 'dibuka_at'];
+    protected $fillable = [
+        'kode_tiket',
+        'mahasiswa_id',
+        'jenis_surat_id',
+        'template_surat_id',
+        'status',
+        'catatan_revisi',
+        'alasan_tolak',
+        'diajukan_at',
+        'nomor_antrian',
+        'antrian_tanggal',
+        'dibuka_at',
+        'foto_bukti_pengambilan'
+    ];
 
     protected function casts(): array
     {
@@ -26,13 +38,34 @@ class Pengajuan extends Model
         ];
     }
 
-    public function mahasiswa(): BelongsTo { return $this->belongsTo(Mahasiswa::class); }
-    public function jenisSurat(): BelongsTo { return $this->belongsTo(JenisSurat::class); }
-    public function templateSurat(): BelongsTo { return $this->belongsTo(TemplateSurat::class); }
-    public function anggotas(): HasMany { return $this->hasMany(PengajuanAnggota::class); }
-    public function data(): HasMany { return $this->hasMany(PengajuanData::class); }
-    public function lampirans(): HasMany { return $this->hasMany(Lampiran::class); }
-    public function surat(): HasOne { return $this->hasOne(Surat::class); }
+    public function mahasiswa(): BelongsTo
+    {
+        return $this->belongsTo(Mahasiswa::class);
+    }
+    public function jenisSurat(): BelongsTo
+    {
+        return $this->belongsTo(JenisSurat::class);
+    }
+    public function templateSurat(): BelongsTo
+    {
+        return $this->belongsTo(TemplateSurat::class);
+    }
+    public function anggotas(): HasMany
+    {
+        return $this->hasMany(PengajuanAnggota::class);
+    }
+    public function data(): HasMany
+    {
+        return $this->hasMany(PengajuanData::class);
+    }
+    public function lampirans(): HasMany
+    {
+        return $this->hasMany(Lampiran::class);
+    }
+    public function surat(): HasOne
+    {
+        return $this->hasOne(Surat::class);
+    }
 
     public function riwayats(): HasMany
     {
@@ -55,6 +88,15 @@ class Pengajuan extends Model
         }
 
         return $this->kode_tiket;
+    }
+
+    // URL foto bukti pengambilan untuk tampilan operator dan mahasiswa.
+    // Null bila operator menyelesaikan penyerahan tanpa foto.
+    public function urlFotoBuktiPengambilan(): ?string
+    {
+        return $this->foto_bukti_pengambilan
+            ? asset('storage/' . $this->foto_bukti_pengambilan)
+            : null;
     }
 
     public function notifikasis(): HasMany

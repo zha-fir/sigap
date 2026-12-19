@@ -860,6 +860,22 @@ body.app-body { overflow: hidden; margin: 0; }
     padding: 16px;
     box-shadow: var(--sigap-shadow);
 }
+
+/* Banner info layanan halaman publik: mencolok, warna mengikuti status */
+.layanan-banner {
+    border-radius: 14px;
+    border: 1px solid var(--sigap-border);
+    border-left: 6px solid #94A3B8;
+    background: #fff;
+    box-shadow: var(--sigap-shadow);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+}
+.layanan-banner-success   { border-left-color: #16A34A; background: #F0FDF4; }
+.layanan-banner-warning   { border-left-color: #D97706; background: #FFFBEB; }
+.layanan-banner-danger    { border-left-color: #DC2626; background: #FEF2F2; }
+.layanan-banner-secondary { border-left-color: #64748B; background: #F8FAFC; }
+.layanan-banner-judul { font-size: 1.05rem; font-weight: 800; color: var(--sigap-dark); }
 .auth-step {
     display: flex;
     flex-direction: column;

@@ -30,9 +30,11 @@ class LayananHarianController extends Controller
 
         return back()->with(
             'success',
-            $dibuka > 0
-                ? "Kuota diperbarui menjadi {$validated['kuota']} dan {$dibuka} pengajuan dibuka untuk diproses."
-                : "Kuota layanan hari ini diperbarui menjadi {$validated['kuota']}."
+            (int) $validated['kuota'] === 0
+                ? 'Kuota layanan hari ini ditutup. Pengajuan yang sudah dibuka tetap bisa diproses.'
+                : ($dibuka > 0
+                    ? "Kuota diperbarui menjadi {$validated['kuota']} dan {$dibuka} pengajuan dibuka untuk diproses."
+                    : "Kuota layanan hari ini diperbarui menjadi {$validated['kuota']}.")
         );
     }
 

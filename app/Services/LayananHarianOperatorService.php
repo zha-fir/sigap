@@ -31,6 +31,55 @@ class LayananHarianOperatorService
         return (string) Pengaturan::ambil('jam_kerja_selesai', '15:00');
     }
 
+    public function kuotaDefault(): int
+    {
+        return max(0, (int) Pengaturan::ambil('kuota_default_harian', 10));
+    }
+
+    // Pastikan layanan hari ini ada. Pada hari kerja yang belum diatur
+    // operator, kuota default berlaku otomatis dan antrian dibuka pada
+    // jam kerja. Baris yang sudah ada (pengaturan manual operator,
+    // termasuk kuota 0 karena ditutup) tidak pernah ditimpa.
+    public function pastikanLayananHariIni(): ?LayananHarian
+    {
+        $sekarang = $this->sekarang();
+        $hariIni = $sekarang->startOfDay();
+
+        if ($hariIni->isWeekend() || $this->adalahHariLibur($hariIni)) {
+            return $this->layananPada($hariIni);
+        }
+
+        return DB::transaction(function () use ($sekarang, $hariIni) {
+            $layanan = LayananHarian::whereDate('tanggal', $hariIni->toDateString())
+                ->lockForUpdate()
+                ->first();
+
+            if ($layanan && $layanan->status_kehadiran === 'izin') {
+                return $layanan;
+            }
+
+            if (! $layanan) {
+                $layanan = LayananHarian::create([
+                    'tanggal' => $hariIni->toDateString(),
+                    'kuota' => $this->kuotaDefault(),
+                    'status_kehadiran' => 'hadir',
+                    'operator_id' => null, // penanda: dari kuota default
+                ]);
+            }
+
+            $jamSekarang = $sekarang->format('H:i');
+            $dalamJamKerja = $jamSekarang >= $this->jamMulai()
+                && $jamSekarang <= $this->jamSelesai();
+
+            if ($dalamJamKerja && $layanan->kuota > 0 && ! $layanan->dibuka_at) {
+                $layanan->update(['dibuka_at' => $sekarang->utc()]);
+                $this->bukaGelombangBerikutnya($layanan, $sekarang);
+            }
+
+            return $layanan->fresh();
+        });
+    }
+
     public function adalahHariLibur(CarbonImmutable $tanggal): bool
     {
         return HariLibur::whereDate('tanggal', $tanggal->toDateString())->exists();
@@ -68,6 +117,9 @@ class LayananHarianOperatorService
 
     public function ringkasanHariIni(?CarbonImmutable $waktu = null): array
     {
+
+        $this->pastikanLayananHariIni();
+
         $sekarang = ($waktu ?? $this->sekarang())->timezone(self::ZONA_WAKTU);
         $hariIni = $sekarang->startOfDay();
         $awalUtc = $hariIni->utc();
@@ -159,6 +211,8 @@ class LayananHarianOperatorService
             'melewati_jam_kerja' => $melewatiJamKerja,
             'catatan_pergeseran' => $catatanPergeseran,
             'hari_berikutnya' => $hariBerikutnya,
+            'kuota_default' => $this->kuotaDefault(),
+            'kuota_dari_default' => $layanan !== null && $layanan->operator_id === null && ! $izin,
         ];
     }
 
@@ -191,10 +245,10 @@ class LayananHarianOperatorService
                 ->count();
 
             if ($kuotaBaru < $sudahDibuka) {
-                throw ValidationException::withMessages([
-                    'kuota' => "Kuota tidak boleh kurang dari jumlah pengajuan yang sudah dibuka hari ini ({$sudahDibuka}).",
-                ]);
-            }
+    throw ValidationException::withMessages([
+        'kuota' => "Kuota tidak boleh kurang dari jumlah pengajuan yang sudah dibuka hari ini ({$sudahDibuka}).",
+    ]);
+}
 
             $atributLayanan = [
                 'kuota' => $kuotaBaru,
@@ -221,6 +275,7 @@ class LayananHarianOperatorService
 
     public function bukaAntrianSekarang(User $operator): int
     {
+        $this->pastikanLayananHariIni();
         $sekarang = $this->sekarang();
         $hariIni = $sekarang->startOfDay();
 
@@ -254,6 +309,7 @@ class LayananHarianOperatorService
 
     public function bukaSatuPengajuan(User $operator, Pengajuan $pengajuan): void
     {
+        $this->pastikanLayananHariIni();
         $sekarang = $this->sekarang();
         $hariIni = $sekarang->startOfDay();
         $awalUtc = $hariIni->utc();
@@ -322,7 +378,7 @@ class LayananHarianOperatorService
                 if (! LayananHarian::whereDate('tanggal', $hariIni->toDateString())->exists()) {
                     LayananHarian::create([
                         'tanggal' => $hariIni->toDateString(),
-                        'kuota' => 0,
+                        'kuota' => $this->kuotaDefault(),
                         'status_kehadiran' => 'hadir',
                         'operator_id' => $operator->id,
                     ]);
@@ -344,7 +400,7 @@ class LayananHarianOperatorService
                 $tgl = $cursor->toDateString();
                 $baris = LayananHarian::whereDate('tanggal', $tgl)->lockForUpdate()->first();
                 $atribut = [
-                    'kuota' => 0,
+                    'kuota' => $this->kuotaDefault(),
                     'status_kehadiran' => 'izin',
                     'catatan_izin' => $input['catatan_izin'],
                     'izin_sampai' => $izinSampai->toDateString(),

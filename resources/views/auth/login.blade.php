@@ -27,6 +27,7 @@
     @endphp
 
     <div class="container auth-hero">
+
         <div class="row g-4 g-lg-5 align-items-center">
 
             {{-- ============ KARTU LOGIN ============ --}}
@@ -37,7 +38,8 @@
 
                         <div class="text-center mb-4">
                             <img src="/images/logo-ung.png" alt="Logo Universitas Negeri Gorontalo" class="auth-logo">
-                            <div class="fw-bold text-uppercase small" style="letter-spacing:.08em;color:#075985;">SIGAP</div>
+                            <div class="fw-bold text-uppercase small" style="letter-spacing:.08em;color:#075985;">SIGAP
+                            </div>
                             <h1 class="auth-title mt-2">Selamat datang kembali</h1>
                             <p class="auth-sub mb-0">Masuk untuk mengajukan dan memantau surat Anda.</p>
                         </div>
@@ -57,8 +59,8 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                                     <input type="email" id="email" name="email" value="{{ old('email') }}"
-                                           class="form-control @error('email') is-invalid @enderror"
-                                           placeholder="nama@email.com" autocomplete="username" required autofocus>
+                                        class="form-control @error('email') is-invalid @enderror"
+                                        placeholder="nama@email.com" autocomplete="username" required autofocus>
                                 </div>
                                 @error('email')
                                     <div class="text-danger small mt-1">{{ $message }}</div>
@@ -70,10 +72,10 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                     <input type="password" id="password" name="password"
-                                           class="form-control @error('password') is-invalid @enderror"
-                                           placeholder="Masukkan password" autocomplete="current-password" required>
+                                        class="form-control @error('password') is-invalid @enderror"
+                                        placeholder="Masukkan password" autocomplete="current-password" required>
                                     <button type="button" class="btn btn-outline-secondary"
-                                            data-toggle-password="#password" aria-label="Tampilkan password">
+                                        data-toggle-password="#password" aria-label="Tampilkan password">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
@@ -142,31 +144,18 @@
                     </div>
                 </div>
 
-                {{-- Jenis surat --}}
-                <div class="auth-section-label">Jenis surat tersedia</div>
-                <div class="d-flex flex-wrap gap-2 mb-4">
-                    @forelse ($templates as $template)
-                        <span class="auth-pill">
-                            <i class="bi bi-file-earmark-text"></i>{{ $template->nama }}
-                        </span>
-                    @empty
-                        <span class="text-muted small">Belum ada jenis surat yang tersedia.</span>
-                    @endforelse
-                </div>
-
-                {{-- Informasi layanan --}}
-                <div class="auth-section-label">Informasi layanan</div>
-                <div class="auth-panel mb-3">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span class="badge text-bg-{{ $infoLayanan['status']['warna'] }}">
-                            {{ $infoLayanan['status']['judul'] }}
-                        </span>
-                        <span class="small text-secondary">{{ $infoLayanan['status']['keterangan'] }}</span>
+                {{-- Informasi layanan: paling atas dan mencolok (revisi dosen) --}}
+                <div class="layanan-banner layanan-banner-{{ $infoLayanan['status']['warna'] }}" role="status">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <i class="bi bi-megaphone-fill"></i>
+                        <span class="layanan-banner-judul">{{ $infoLayanan['status']['judul'] }}</span>
+                        <span class="badge text-bg-{{ $infoLayanan['status']['warna'] }}">Info layanan hari ini</span>
                     </div>
+                    <p class="mb-2">{{ $infoLayanan['status']['keterangan'] }}</p>
                     <ul class="small text-secondary mb-0 ps-3">
                         @if ($infoLayanan['kuota'] > 0)
                             <li>
-                                Kuota hari ini: {{ $infoLayanan['kuota'] }} pengajuan,
+                                Batas pengajuan hari ini: {{ $infoLayanan['kuota'] }} pengajuan,
                                 sudah dibuka {{ $infoLayanan['jumlah_dibuka'] }},
                                 sisa {{ $infoLayanan['sisa_kuota'] }}.
                             </li>
@@ -184,6 +173,20 @@
                         </li>
                     </ul>
                 </div>
+
+                {{-- Jenis surat --}}
+                <div class="auth-section-label">Jenis surat tersedia</div>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    @forelse ($templates as $template)
+                        <span class="auth-pill">
+                            <i class="bi bi-file-earmark-text"></i>{{ $template->nama }}
+                        </span>
+                    @empty
+                        <span class="text-muted small">Belum ada jenis surat yang tersedia.</span>
+                    @endforelse
+                </div>
+
+
 
                 <div class="row row-cols-1 row-cols-sm-3 g-3">
                     @foreach ($info as $item)
