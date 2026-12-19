@@ -39,7 +39,7 @@ class TindakLanjutSuratController extends Controller
             ->whereHas('surat')
             ->when(
                 !empty($validated['status']),
-                fn ($query) => $query->where(
+                fn($query) => $query->where(
                     'status',
                     $validated['status']
                 )
@@ -143,10 +143,18 @@ class TindakLanjutSuratController extends Controller
     }
 
     public function selesai(
+        Request $request,
         Pengajuan $pengajuan,
         PengajuanStatusService $service
     ) {
-        DB::transaction(function () use ($pengajuan, $service) {
+        $validated = $request->validate([
+            'foto_bukti_pengambilan' => ['nullable', 'image', 'max:5120'],
+        ], [
+            'foto_bukti_pengambilan.image' => 'Foto bukti pengambilan harus berupa gambar.',
+            'foto_bukti_pengambilan.max' => 'Foto bukti pengambilan maksimal 5 MB.',
+        ]);
+
+        DB::transaction(function () use ($request, $pengajuan, $service) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -157,6 +165,13 @@ class TindakLanjutSuratController extends Controller
                 throw ValidationException::withMessages([
                     'status' => 'Surat belum berstatus Siap Diambil.'
                 ]);
+            }
+
+            if ($request->hasFile('foto_bukti_pengambilan')) {
+                $data->foto_bukti_pengambilan = $request
+                    ->file('foto_bukti_pengambilan')
+                    ->store('bukti-pengambilan', 'public');
+                $data->save();
             }
 
             $service->ubah(
