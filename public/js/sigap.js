@@ -3,6 +3,31 @@
     'use strict';
 
     var shell = document.getElementById('appShell');
+
+    // Tampil/sembunyikan password (dipakai halaman login, daftar, dan profil).
+    document.querySelectorAll('[data-toggle-password]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            var input = document.querySelector(tombol.dataset.togglePassword);
+            if (!input) return;
+            var ikon = tombol.querySelector('i');
+            var tampil = input.type === 'password';
+            input.type = tampil ? 'text' : 'password';
+            if (ikon) ikon.className = tampil ? 'bi bi-eye-slash' : 'bi bi-eye';
+            tombol.setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Tampilkan password');
+        });
+    });
+
+    // Indikator proses pada form (tombol berstatus loading).
+    document.querySelectorAll('form[data-loading]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            var btn = form.querySelector('[type="submit"]');
+            if (!btn || btn.disabled) return;
+            btn.classList.add('is-loading');
+            btn.disabled = true;
+        });
+    });
+
+    // Semua logika sidebar hanya berjalan di halaman dengan layout aplikasi.
     if (!shell) return;
 
     var STORAGE_KEY = 'sigap-sidebar-collapsed';
@@ -18,6 +43,12 @@
             return;
         }
         shell.classList.toggle('is-collapsed', collapsed);
+    }
+
+    function saveCollapsed(collapsed) {
+        try {
+            localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+        } catch (e) {}
     }
 
     // Pulihkan status collapse dari penyimpanan lokal (hanya desktop).
@@ -38,15 +69,14 @@
         } else {
             shell.classList.remove('is-collapsed');
         }
+        hideTooltip();
     });
 
     function toggleSidebar() {
         if (isDesktop()) {
             var next = !shell.classList.contains('is-collapsed');
             applyCollapsed(next);
-            try {
-                localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-            } catch (e) {}
+            saveCollapsed(next);
         } else {
             shell.classList.toggle('sidebar-open');
         }
@@ -90,26 +120,16 @@
         link.addEventListener('click', hideTooltip);
     });
 
-    // Tampil/sembunyikan password (mekanisme lama dipertahankan).
-    document.querySelectorAll('[data-toggle-password]').forEach(function (tombol) {
-        tombol.addEventListener('click', function () {
-            var input = document.querySelector(tombol.dataset.togglePassword);
-            if (!input) return;
-            var ikon = tombol.querySelector('i');
-            var tampil = input.type === 'password';
-            input.type = tampil ? 'text' : 'password';
-            if (ikon) ikon.className = tampil ? 'bi bi-eye-slash' : 'bi bi-eye';
-            tombol.setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Tampilkan password');
+    // Saat sidebar diperkecil, klik menu induk membuka sidebar dulu agar submenu terlihat.
+    document.querySelectorAll('.sigap-nav-link[data-bs-toggle="collapse"]').forEach(function (link) {
+        link.addEventListener('click', function () {
+            if (isDesktop() && shell.classList.contains('is-collapsed')) {
+                applyCollapsed(false);
+                saveCollapsed(false);
+            }
         });
     });
 
-    // Indikator proses pada form (tombol berstatus loading).
-    document.querySelectorAll('form[data-loading]').forEach(function (form) {
-        form.addEventListener('submit', function () {
-            var btn = form.querySelector('[type="submit"]');
-            if (!btn || btn.disabled) return;
-            btn.classList.add('is-loading');
-            btn.disabled = true;
-        });
-    });
+    var sidebarScroll = shell.querySelector('.sidebar-scroll');
+    if (sidebarScroll) sidebarScroll.addEventListener('scroll', hideTooltip);
 })();

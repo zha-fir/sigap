@@ -44,12 +44,11 @@
         </a>
 
         <div class="collapse" id="statusOperator">
-            <div class="px-2 py-2">
-                <div class="sigap-nav-section" style="margin: 6px 4px;">Perlu Tindakan Operator</div>
+            <div class="sigap-submenu">
+                <div class="sigap-submenu-title">Perlu Tindakan Operator</div>
                 @foreach($perluTindakan as $item)
                     <a href="{{ $item['url'] }}"
-                       class="sigap-nav-link d-flex justify-content-between align-items-center gap-2"
-                       style="min-height:34px;padding:5px 10px;font-size:.8rem;">
+                       class="sigap-nav-link d-flex justify-content-between align-items-center gap-2">
                         <span class="d-inline-flex align-items-center gap-2 min-w-0">
                             <span class="sigap-nav-dot text-{{ $item['status']->badge() }}"></span>
                             <span class="sigap-nav-label">{{ $item['status']->label() }}</span>
@@ -60,13 +59,12 @@
                     </a>
                 @endforeach
 
-                <hr class="border-light opacity-25 my-2">
+                <hr class="sigap-submenu-divider">
 
-                <div class="sigap-nav-section" style="margin: 6px 4px;">Perkembangan Status</div>
+                <div class="sigap-submenu-title">Perkembangan Status</div>
                 @foreach($perkembangan as $item)
                     <a href="{{ $item['url'] }}"
-                       class="sigap-nav-link d-flex justify-content-between align-items-center gap-2"
-                       style="min-height:34px;padding:5px 10px;font-size:.8rem;">
+                       class="sigap-nav-link d-flex justify-content-between align-items-center gap-2">
                         <span class="d-inline-flex align-items-center gap-2 min-w-0">
                             <span class="sigap-nav-dot text-{{ $item['status']->badge() }}"></span>
                             <span class="sigap-nav-label">{{ $item['status']->label() }}</span>

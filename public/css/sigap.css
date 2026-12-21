@@ -42,8 +42,17 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 }
 
 .text-muted, .text-secondary { color: var(--sigap-muted) !important; }
+.text-primary { color: var(--sigap-dark) !important; }
+.text-info { color: #0369A1 !important; }
+.text-success { color: #0F9D76 !important; }
+.text-warning { color: #B45309 !important; }
+.text-danger { color: #DC2626 !important; }
+.text-dark { color: var(--sigap-text) !important; }
 a { color: var(--sigap-dark); }
 a:hover { color: var(--sigap-dark-hover); }
+
+/* Ikon Bootstrap sejajar dengan teks di sebelahnya */
+i.bi { vertical-align: -0.125em; }
 
 /* ---------- Tombol ---------- */
 .btn {
@@ -58,6 +67,9 @@ a:hover { color: var(--sigap-dark-hover); }
     transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 .btn i { line-height: 1; flex-shrink: 0; }
+/* Jarak ikon di dalam tombol diatur oleh gap; buang margin ganda (me-* / ms-*) */
+.btn > i.bi[class*=" me-"],
+.btn > i.bi[class*=" ms-"] { margin-left: 0 !important; margin-right: 0 !important; }
 .btn-sm { padding: .34rem .7rem; font-size: .8125rem; border-radius: 8px; }
 
 .btn-primary {
@@ -109,6 +121,22 @@ a:hover { color: var(--sigap-dark-hover); }
     --bs-btn-border-color: #94A3B8;
     --bs-btn-hover-bg: #7C8CA3;
     --bs-btn-hover-border-color: #7C8CA3;
+}
+.btn-success {
+    --bs-btn-bg: #0F9D76;
+    --bs-btn-border-color: #0F9D76;
+    --bs-btn-hover-bg: #0C8765;
+    --bs-btn-hover-border-color: #0C8765;
+    --bs-btn-active-bg: #0A7356;
+    --bs-btn-active-border-color: #0A7356;
+}
+.btn-danger {
+    --bs-btn-bg: #DC2626;
+    --bs-btn-border-color: #DC2626;
+    --bs-btn-hover-bg: #B91C1C;
+    --bs-btn-hover-border-color: #B91C1C;
+    --bs-btn-active-bg: #991B1B;
+    --bs-btn-active-border-color: #991B1B;
 }
 .btn:focus-visible { box-shadow: 0 0 0 3px rgba(56, 189, 248, .35); }
 
@@ -162,6 +190,7 @@ a:hover { color: var(--sigap-dark-hover); }
 .table-hover > tbody > tr:hover > * { --bs-table-accent-bg: transparent; background: #F5FAFF; }
 .table-responsive { border-radius: 0 0 var(--sigap-radius) var(--sigap-radius); }
 .card > .table-responsive:first-child { border-radius: var(--sigap-radius); }
+.card-body > .table-responsive { border-radius: var(--sigap-radius-sm); }
 
 /* ---------- Badge status ---------- */
 .badge {
@@ -198,12 +227,30 @@ a:hover { color: var(--sigap-dark-hover); }
     border-color: var(--sigap-border);
     background: #fff;
     color: var(--sigap-muted);
-    border-radius: var(--sigap-radius-sm);
+    border-radius: 0;
+    min-width: 42px;
+    justify-content: center;
 }
-.input-group .form-control:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.input-group .form-control:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.input-group > :first-child { border-top-left-radius: var(--sigap-radius-sm); border-bottom-left-radius: var(--sigap-radius-sm); }
-.input-group > :last-child { border-top-right-radius: var(--sigap-radius-sm); border-bottom-right-radius: var(--sigap-radius-sm); }
+.input-group-text i { line-height: 1; }
+/* Sudut menyambung rapi: hanya ujung luar grup yang membulat */
+.input-group > :not(:first-child) {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+.input-group > :not(:last-child) {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+.input-group > :first-child { border-top-left-radius: var(--sigap-radius-sm) !important; border-bottom-left-radius: var(--sigap-radius-sm) !important; }
+.input-group > :last-child { border-top-right-radius: var(--sigap-radius-sm) !important; border-bottom-right-radius: var(--sigap-radius-sm) !important; }
+.input-group > .btn {
+    color: var(--sigap-muted);
+    border-color: var(--sigap-border);
+    padding-top: .55rem;
+    padding-bottom: .55rem;
+}
+.input-group > .btn:hover { background: var(--sigap-bg); color: var(--sigap-dark); border-color: #CBD5E1; }
+.input-group > .form-control:focus { z-index: 3; }
 .form-check-input:checked { background-color: var(--sigap-dark); border-color: var(--sigap-dark); }
 .form-check-input:focus { border-color: var(--sigap-sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, .2); }
 
@@ -214,6 +261,9 @@ a:hover { color: var(--sigap-dark-hover); }
     font-size: .875rem;
     padding: .8rem 1rem;
 }
+/* Ruang untuk tombol tutup agar tidak menimpa teks */
+.alert-dismissible { padding-right: 2.75rem; }
+.alert-dismissible .btn-close { padding: .95rem .85rem; }
 .alert-success { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
 .alert-danger { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
 .alert-warning { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
@@ -485,6 +535,28 @@ body.app-body { overflow: hidden; margin: 0; }
     border-radius: 50%;
     background: currentColor;
 }
+.sigap-nav-dot.text-primary { background: #0369A1; }
+.sigap-nav-dot.text-info { background: #0EA5E9; }
+.sigap-nav-dot.text-warning { background: #F59E0B; }
+.sigap-nav-dot.text-success { background: #0F9D76; }
+.sigap-nav-dot.text-danger { background: #DC2626; }
+.sigap-nav-dot.text-secondary { background: #64748B; }
+.sigap-nav-dot.text-dark { background: #1E293B; }
+
+/* Judul kecil dan garis di dalam submenu (dipakai sidebar operator) */
+.sigap-submenu-title {
+    padding: 6px 10px 2px;
+    font-size: .64rem;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: #94A3B8;
+}
+.sigap-submenu-divider {
+    border: 0;
+    border-top: 1px solid var(--sigap-border);
+    margin: 6px 0;
+}
 
 /* ---------- Topbar ---------- */
 .app-content {
@@ -505,8 +577,9 @@ body.app-body { overflow: hidden; margin: 0; }
     align-items: center;
     gap: 10px;
     padding: 0 24px;
-    background: rgba(255, 255, 255, .94);
-    backdrop-filter: blur(8px);
+    /* Tanpa backdrop-filter: filter membuat containing block baru dan
+       menggeser dropdown ber-strategy fixed. */
+    background: rgba(255, 255, 255, .97);
     border-bottom: 1px solid var(--sigap-border);
 }
 .topbar-icon-btn {
@@ -541,8 +614,8 @@ body.app-body { overflow: hidden; margin: 0; }
 .topbar-bell { position: relative; }
 .topbar-bell-badge {
     position: absolute;
-    top: 3px;
-    right: 2px;
+    top: 2px;
+    right: 1px;
     min-width: 17px;
     height: 17px;
     padding: 0 4px;
@@ -590,10 +663,12 @@ body.app-body { overflow: hidden; margin: 0; }
 .app-topbar .dropdown-menu {
     margin-top: 8px;
     z-index: 1050;
+    border-color: var(--sigap-border);
+    overflow: hidden;
 }
 .sigap-dropdown-notif {
-    width: 350px;
-    max-width: calc(100vw - 24px);
+    width: min(350px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
     padding: 0;
     overflow: hidden;
 }
@@ -641,16 +716,20 @@ body.app-body { overflow: hidden; margin: 0; }
 .sigap-dropdown-foot a { font-size: .8rem; font-weight: 600; text-decoration: none; }
 .sigap-dropdown-empty { padding: 1.5rem 1rem; text-align: center; color: var(--sigap-muted); font-size: .84rem; }
 
-.sigap-dropdown-profile { width: 250px; padding: 0; overflow: hidden; }
+.sigap-dropdown-profile { width: min(260px, calc(100vw - 16px)); padding: 0; overflow: hidden; }
 .sigap-profile-head {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
     padding: .9rem 1rem;
     border-bottom: 1px solid var(--sigap-border);
     background: #F8FBFF;
 }
-.sigap-profile-head .topbar-profile-text { max-width: 165px; }
+.sigap-profile-head > .topbar-profile-text { flex: 1 1 auto; min-width: 0; max-width: none; }
+.sigap-profile-head .topbar-profile-name { max-width: 100%; }
+.sigap-profile-menu .dropdown-item-text { overflow-wrap: anywhere; }
+.sigap-profile-menu .dropdown-item { white-space: normal; }
 .sigap-profile-menu { padding: .4rem; }
 .sigap-profile-menu .dropdown-item { display: flex; align-items: center; gap: 9px; }
 .sigap-profile-menu .dropdown-item i { width: 16px; text-align: center; font-size: .95rem; }
@@ -667,6 +746,12 @@ body.app-body { overflow: hidden; margin: 0; }
     scrollbar-width: thin;
     scrollbar-color: #CBD5E1 transparent;
 }
+/* Halaman lama memakai container-fluid di dalam app-main; padding ganda dihapus
+   agar tepi konten sejajar dengan halaman lain. */
+.app-main > .container-fluid { padding: 0 !important; }
+.app-main > .container-fluid::after { content: ""; display: table; clear: both; }
+/* Judul dan tombol pada baris atas halaman lama tidak saling menimpa di layar sempit */
+.app-main > .d-flex.justify-content-between { flex-wrap: wrap; gap: .75rem; }
 .app-main::-webkit-scrollbar { width: 8px; }
 .app-main::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
 
@@ -738,6 +823,7 @@ body.app-body { overflow: hidden; margin: 0; }
     padding: 22px 26px;
     position: relative;
 }
+.welcome-body > :not(.welcome-pattern) { position: relative; z-index: 1; }
 .welcome-pattern {
     position: absolute;
     right: 20px;
@@ -800,8 +886,7 @@ body.app-body { overflow: hidden; margin: 0; }
     position: sticky;
     top: 0;
     z-index: 1030;
-    background: rgba(255, 255, 255, .94);
-    backdrop-filter: blur(8px);
+    background: rgba(255, 255, 255, .97);
     border-bottom: 1px solid var(--sigap-border);
 }
 .public-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
@@ -942,7 +1027,8 @@ body.app-body { overflow: hidden; margin: 0; }
     .app-topbar { padding: 0 14px; gap: 6px; }
     .app-main { padding: 18px 14px 28px; }
     .topbar-profile-text { display: none; }
-    .topbar-profile { padding: 4px; }
+    .topbar-profile { padding: 4px; min-height: 38px; }
+    .topbar-actions { gap: 4px; }
     .sidebar-collapse-btn { display: none; }
     .topbar-divider { display: none; }
     .welcome-actions { display: none; }
@@ -956,7 +1042,9 @@ body.app-body { overflow: hidden; margin: 0; }
 @media (max-width: 575.98px) {
     .app-main { padding: 14px 10px 24px; }
     .card-body { padding: .95rem; }
-    .sigap-dropdown-notif { width: calc(100vw - 16px); }
+    .sigap-dropdown-notif,
+    .sigap-dropdown-profile { width: calc(100vw - 16px); }
+    .welcome-pattern { display: none; }
     .table > thead > tr > th, .table > tbody > tr > td { padding: .65rem .75rem; }
     .btn { font-size: .84rem; }
 }
@@ -975,6 +1063,9 @@ body.app-body { overflow: hidden; margin: 0; }
     .app-shell.is-collapsed .sigap-nav-chevron,
     .app-shell.is-collapsed .sigap-nav-section,
     .app-shell.is-collapsed .sigap-submenu,
+    .app-shell.is-collapsed .sigap-submenu-title,
+    .app-shell.is-collapsed .sigap-submenu-divider,
+    .app-shell.is-collapsed .sidebar-scroll .collapse,
     .app-shell.is-collapsed .sidebar-collapse-label { display: none !important; }
     .app-shell.is-collapsed .sigap-nav-link { justify-content: center; gap: 0; padding: 9px 0; }
     .app-shell.is-collapsed .sigap-nav-icon { flex: 0 0 20px; width: 20px; height: 20px; }
@@ -987,9 +1078,10 @@ body.app-body { overflow: hidden; margin: 0; }
    Utilitas kecil SIGAP
    ========================================================================== */
 .stat-card { height: 100%; display: flex; flex-direction: column; }
-.stat-card .card-body { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex: 1 1 auto; }
-.stat-label { font-size: .78rem; color: var(--sigap-muted); font-weight: 500; margin: 0; }
-.stat-value { font-size: 1.6rem; font-weight: 700; color: var(--sigap-text); line-height: 1.15; margin: 4px 0 0; }
+.stat-card .card-body { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex: 1 1 auto; min-width: 0; }
+.stat-card .card-body > :not(.stat-icon) { min-width: 0; }
+.stat-label { font-size: .78rem; color: var(--sigap-muted); font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+.stat-value { font-size: 1.6rem; font-weight: 700; color: var(--sigap-text); line-height: 1.15; margin: 4px 0 0; overflow-wrap: anywhere; }
 .stat-icon {
     width: 44px;
     height: 44px;
