@@ -50,27 +50,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ asset('js/sigap.js') }}"></script>
-    <script>
-        // Tombol mata pada kolom password (halaman publik).
-        document.querySelectorAll('[data-toggle-password]').forEach(function (tombol) {
-            tombol.addEventListener('click', function () {
-                var input = document.querySelector(tombol.dataset.togglePassword);
-                if (!input) return;
-                var ikon = tombol.querySelector('i');
-                var tampil = input.type === 'password';
-                input.type = tampil ? 'text' : 'password';
-                if (ikon) ikon.className = tampil ? 'bi bi-eye-slash' : 'bi bi-eye';
-            });
-        });
-        document.querySelectorAll('form[data-loading]').forEach(function (form) {
-            form.addEventListener('submit', function () {
-                var btn = form.querySelector('[type="submit"]');
-                if (!btn || btn.disabled) return;
-                btn.disabled = true;
-                btn.classList.add('is-loading');
-            });
-        });
-    </script>
     @stack('scripts')
 </body>
 </html>
