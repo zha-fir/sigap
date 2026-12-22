@@ -119,6 +119,14 @@ class PengajuanController extends Controller
         $ringkasan = self::ringkasanStatus();
         $perStatus = $ringkasan['per_status'] ?? [];
 
+        $perStatusLengkap = [];
+        foreach (StatusPengajuan::cases() as $status) {
+            if ($status === StatusPengajuan::Draft) {
+                continue;
+            }
+            $perStatusLengkap[$status->value] = (int) ($perStatus[$status->value] ?? 0);
+        }
+
         return response()->json([
             'total_tindakan' => (int) ($ringkasan['total_tindakan'] ?? 0),
             'antrean' => (int) ($perStatus[StatusPengajuan::Diajukan->value] ?? 0)
@@ -126,6 +134,7 @@ class PengajuanController extends Controller
             'diproses' => (int) ($perStatus[StatusPengajuan::Diproses->value] ?? 0),
             'ditandatangani' => (int) ($perStatus[StatusPengajuan::Ditandatangani->value] ?? 0),
             'siap_diambil' => (int) ($perStatus[StatusPengajuan::SiapDiambil->value] ?? 0),
+            'per_status' => $perStatusLengkap,
         ]);
     }
 

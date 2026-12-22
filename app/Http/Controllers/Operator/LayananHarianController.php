@@ -55,10 +55,9 @@ class LayananHarianController extends Controller
         $validated = $request->validate([
             'status_kehadiran' => ['required', Rule::in(['hadir', 'izin'])],
             'izin_sampai' => ['nullable', 'required_if:status_kehadiran,izin', 'date'],
-            'catatan_izin' => ['nullable', 'required_if:status_kehadiran,izin', 'string', 'max:500'],
+            'catatan_izin' => ['nullable', 'string', 'max:500'],
         ], [
             'izin_sampai.required_if' => 'Tanggal selesai izin wajib diisi saat status Izin.',
-            'catatan_izin.required_if' => 'Catatan izin wajib diisi saat status Izin.',
         ]);
 
         $layanan->simpanKehadiran(auth()->user(), $validated);

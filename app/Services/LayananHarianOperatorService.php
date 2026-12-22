@@ -245,10 +245,10 @@ class LayananHarianOperatorService
                 ->count();
 
             if ($kuotaBaru < $sudahDibuka) {
-    throw ValidationException::withMessages([
-        'kuota' => "Kuota tidak boleh kurang dari jumlah pengajuan yang sudah dibuka hari ini ({$sudahDibuka}).",
-    ]);
-}
+                throw ValidationException::withMessages([
+                    'kuota' => "Kuota tidak boleh kurang dari jumlah pengajuan yang sudah dibuka hari ini ({$sudahDibuka}).",
+                ]);
+            }
 
             $atributLayanan = [
                 'kuota' => $kuotaBaru,
@@ -395,6 +395,17 @@ class LayananHarianOperatorService
                 ]);
             }
 
+            // Jika tanggal izin diperpendek, bersihkan sisa izin lama
+            // setelah tanggal selesai yang baru.
+            LayananHarian::whereDate('tanggal', '>', $izinSampai->toDateString())
+                ->where('status_kehadiran', 'izin')
+                ->update([
+                    'status_kehadiran' => 'hadir',
+                    'catatan_izin' => null,
+                    'izin_sampai' => null,
+                    'operator_id' => $operator->id,
+                ]);
+
             $cursor = $hariIni;
             while ($cursor->lte($izinSampai)) {
                 $tgl = $cursor->toDateString();
@@ -402,7 +413,7 @@ class LayananHarianOperatorService
                 $atribut = [
                     'kuota' => $this->kuotaDefault(),
                     'status_kehadiran' => 'izin',
-                    'catatan_izin' => $input['catatan_izin'],
+                    'catatan_izin' => $input['catatan_izin'] ?? null,
                     'izin_sampai' => $izinSampai->toDateString(),
                     'operator_id' => $operator->id,
                 ];
