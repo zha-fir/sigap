@@ -12,6 +12,7 @@ class TemplateFieldController extends Controller
 {
     // Placeholder yang diisi oleh sistem (SuratRenderer), bukan oleh mahasiswa
     public const PLACEHOLDER_SISTEM = [
+        'kop_surat'      => 'kop resmi jurusan (tampil otomatis di bagian atas surat)',
         'nomor_surat'    => 'nomor surat (dibuat otomatis saat dikirim ke kajur)',
         'tanggal_surat'  => 'tanggal surat',
         'data_mahasiswa' => 'blok Nama, NIM, Program Studi mahasiswa pengaju (surat satu mahasiswa)',

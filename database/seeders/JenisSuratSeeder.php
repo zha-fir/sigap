@@ -70,7 +70,6 @@ class JenisSuratSeeder extends Seeder
                     ->delete();
             }
         }
-
     }
 
     public function seedJenisSuratArsip(): void
@@ -177,14 +176,15 @@ class JenisSuratSeeder extends Seeder
         }
     }
 
-    // Membaca file HTML template, lalu mengganti penanda kop dan tanda tangan
+    // Membaca file HTML template, lalu mengganti penanda tanda tangan.
+    // Kop surat tetap berupa [[kop_surat]] dan dibuat sistem saat dirender.
     private function muat(string $berkas): string
     {
         $folder = database_path('seeders/surat');
 
         return str_replace(
-            ['<!--KOP-->', '<!--TTD-->'],
-            [file_get_contents("$folder/kop.html"), file_get_contents("$folder/ttd.html")],
+            '<!--TTD-->',
+            file_get_contents("$folder/ttd.html"),
             file_get_contents("$folder/$berkas.html")
         );
     }
