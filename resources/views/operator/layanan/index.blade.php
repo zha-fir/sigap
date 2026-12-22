@@ -174,11 +174,12 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="catatan_izin" class="form-label small fw-semibold mb-1">Catatan Izin</label>
+                            <label for="catatan_izin" class="form-label small fw-semibold mb-1">
+                                Catatan Izin <span class="text-muted fw-normal">(opsional)</span>
+                            </label>
                             <input type="text" id="catatan_izin" name="catatan_izin" maxlength="500"
                                 value="{{ old('catatan_izin', $ringkasanLayanan['catatan_izin'] ?? '') }}"
-                                class="form-control form-control-sm"
-                                placeholder="Contoh: Sakit / Tugas luar (wajib diisi jika status Izin)">
+                                class="form-control form-control-sm" placeholder="Contoh: Sakit / Tugas luar">
                         </div>
 
                         <div class="col-12 text-end">

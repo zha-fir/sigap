@@ -12,9 +12,6 @@
         + (int) ($perStatus[\App\StatusPengajuan::SiapDiambil->value] ?? 0);
 
     $jumlahTindakan = (int) ($ringkasanStatus['total_tindakan'] ?? 0);
-
-    $perluTindakan = $ringkasanStatus['perlu_tindakan'] ?? [];
-    $perkembangan = $ringkasanStatus['perkembangan'] ?? [];
 @endphp
 
 <ul class="sigap-nav">
@@ -26,56 +23,6 @@
             <span class="sigap-nav-icon"><i class="bi bi-speedometer2"></i></span>
             <span class="sigap-nav-label">Dashboard</span>
         </a>
-    </li>
-
-    <li>
-        <a href="#statusOperator"
-           class="sigap-nav-link"
-           data-bs-toggle="collapse" role="button"
-           aria-expanded="false" aria-controls="statusOperator"
-           data-tooltip="Notifikasi Status">
-            <span class="sigap-nav-icon"><i class="bi bi-bell"></i></span>
-            <span class="sigap-nav-label">Notifikasi Status</span>
-            <span id="badge-total-tindakan"
-                  class="sigap-nav-badge text-bg-danger {{ $jumlahTindakan > 0 ? '' : 'd-none' }}">
-                {{ $jumlahTindakan }}
-            </span>
-            <i class="bi bi-chevron-down sigap-nav-chevron"></i>
-        </a>
-
-        <div class="collapse" id="statusOperator">
-            <div class="sigap-submenu">
-                <div class="sigap-submenu-title">Perlu Tindakan Operator</div>
-                @foreach($perluTindakan as $item)
-                    <a href="{{ $item['url'] }}"
-                       class="sigap-nav-link d-flex justify-content-between align-items-center gap-2">
-                        <span class="d-inline-flex align-items-center gap-2 min-w-0">
-                            <span class="sigap-nav-dot text-{{ $item['status']->badge() }}"></span>
-                            <span class="sigap-nav-label">{{ $item['status']->label() }}</span>
-                        </span>
-                        @if($item['jumlah'] > 0)
-                            <span class="sigap-nav-badge text-bg-{{ $item['status']->badge() }}">{{ $item['jumlah'] }}</span>
-                        @endif
-                    </a>
-                @endforeach
-
-                <hr class="sigap-submenu-divider">
-
-                <div class="sigap-submenu-title">Perkembangan Status</div>
-                @foreach($perkembangan as $item)
-                    <a href="{{ $item['url'] }}"
-                       class="sigap-nav-link d-flex justify-content-between align-items-center gap-2">
-                        <span class="d-inline-flex align-items-center gap-2 min-w-0">
-                            <span class="sigap-nav-dot text-{{ $item['status']->badge() }}"></span>
-                            <span class="sigap-nav-label">{{ $item['status']->label() }}</span>
-                        </span>
-                        @if($item['jumlah'] > 0)
-                            <span class="sigap-nav-badge text-bg-{{ $item['status']->badge() }}">{{ $item['jumlah'] }}</span>
-                        @endif
-                    </a>
-                @endforeach
-            </div>
-        </div>
     </li>
 
     <li>
@@ -158,11 +105,57 @@
         periksa: {{ $jumlahPeriksa }},
     };
 
-    function syncBadge(id, value) {
+    function syncBadge(id, value, max) {
         const el = document.getElementById(id);
         if (!el) return;
-        el.textContent = value;
+        el.textContent = (max && value > max) ? max + '+' : value;
         el.classList.toggle('d-none', value <= 0);
+    }
+
+    function jumlahStatus(perStatus, ...nilai) {
+        return nilai.reduce((total, kunci) => total + Number(perStatus[kunci] || 0), 0);
+    }
+
+    function perbaruiPusatTindakan(perStatus, total) {
+        const kepala = document.getElementById('operatorHeaderTotal');
+        if (kepala) kepala.textContent = total;
+
+        const pasang = (id, nilai) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = nilai;
+        };
+        pasang('operatorCountVerifikasi', jumlahStatus(perStatus, 'diajukan', 'sudah_diperbaiki'));
+        pasang('operatorCountBuat', jumlahStatus(perStatus, 'diproses'));
+        pasang('operatorCountSerahkan', jumlahStatus(perStatus, 'ditandatangani', 'siap_diambil'));
+
+        const daftar = document.getElementById('operatorTaskList');
+        if (daftar) {
+            let pertama = null;
+            daftar.querySelectorAll('[data-status]').forEach((baris) => {
+                const jumlah = Number(perStatus[baris.dataset.status] || 0);
+                baris.classList.toggle('d-none', jumlah <= 0);
+                baris.classList.remove('is-priority');
+                const badge = baris.querySelector('.sigap-operator-notif-count');
+                if (badge) {
+                    badge.textContent = jumlah;
+                    badge.classList.toggle('d-none', jumlah <= 0);
+                }
+                if (jumlah > 0 && !pertama) pertama = baris;
+            });
+            if (pertama) pertama.classList.add('is-priority');
+        }
+
+        const bagian = document.getElementById('operatorTaskSection');
+        if (bagian) bagian.classList.toggle('d-none', total <= 0);
+        const kosong = document.getElementById('operatorEmptyState');
+        if (kosong) kosong.classList.toggle('d-none', total > 0);
+
+        document.querySelectorAll('[data-perkembangan-status]').forEach((chip) => {
+            const jumlah = Number(perStatus[chip.dataset.perkembanganStatus] || 0);
+            chip.classList.toggle('is-empty', jumlah <= 0);
+            const badge = chip.querySelector('.sigap-operator-chip-count');
+            if (badge) badge.textContent = jumlah;
+        });
     }
 
     function isInteracting() {
@@ -208,10 +201,11 @@
                 periksa: Number(data.ditandatangani || 0) + Number(data.siap_diambil || 0),
             };
 
-            syncBadge('badge-total-tindakan', nextCounts.total_tindakan);
+            syncBadge('badge-total-tindakan', nextCounts.total_tindakan, 99);
             syncBadge('badge-antrean-operator', nextCounts.antrean);
             syncBadge('badge-buat-surat-operator', nextCounts.diproses);
             syncBadge('badge-periksa-surat-operator', nextCounts.periksa);
+            perbaruiPusatTindakan(data.per_status || {}, nextCounts.total_tindakan);
 
             if (shouldReload(nextCounts)) {
                 window.location.reload();
