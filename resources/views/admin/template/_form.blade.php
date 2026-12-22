@@ -38,7 +38,7 @@
     <div class="mb-2">
         <div class="small fw-semibold text-muted mb-1">Placeholder sistem</div>
         <div class="d-flex flex-wrap gap-1">
-            @foreach (['nomor_surat', 'tanggal_surat', 'data_mahasiswa', 'daftar_anggota', 'program_studi', 'nama_kajur', 'nip_kajur', 'ttd_kajur'] as $ph)
+            @foreach (['kop_surat', 'nomor_surat', 'tanggal_surat', 'data_mahasiswa', 'daftar_anggota', 'program_studi', 'nama_kajur', 'nip_kajur', 'ttd_kajur'] as $ph)
                 <button type="button" class="btn btn-sm btn-outline-secondary btn-placeholder"
                     data-placeholder="[[{{ $ph }}]]">[[{{ $ph }}]]</button>
             @endforeach
@@ -72,8 +72,10 @@
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
     <div class="form-text">
-        Tulis isi surat seperti di dokumen biasa. Klik tombol placeholder untuk menyisipkannya
-        di posisi kursor. Tombol <strong>&lt;/&gt;</strong> pada toolbar untuk melihat HTML mentah.
+        Letakkan <strong>[[kop_surat]]</strong> di baris paling atas agar kop resmi tampil otomatis.
+        Jika menyalin dari dokumen surat asli, salin isinya saja tanpa kop dokumen tersebut,
+        lalu tempel sebagai teks biasa dengan <strong>Ctrl+Shift+V</strong> dan ganti data yang
+        berubah dengan placeholder. Tombol <strong>&lt;/&gt;</strong> pada toolbar untuk melihat HTML mentah.
     </div>
 </div>
 
@@ -146,6 +148,7 @@
                     }
 
                     editor.summernote('code', `
+                        <p>[[kop_surat]]</p>
                         <p>Nomor: [[nomor_surat]]</p>
                         <p>Gorontalo, [[tanggal_surat]]</p>
                         <p>Yth. Koordinator Fakultas Teknik<br>Universitas Negeri Gorontalo<br>di tempat</p>

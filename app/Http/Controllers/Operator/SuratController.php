@@ -115,7 +115,8 @@ class SuratController extends Controller
             if ($nomorSurat !== null && Surat::query()
                 ->where('nomor_surat', $nomorSurat)
                 ->where('pengajuan_id', '!=', $data->id)
-                ->exists()) {
+                ->exists()
+            ) {
                 throw ValidationException::withMessages([
                     'nomor_surat' => 'Nomor surat sudah digunakan oleh surat lain.'
                 ]);
@@ -195,7 +196,8 @@ class SuratController extends Controller
             if (Surat::query()
                 ->where('nomor_surat', $nomor)
                 ->where('pengajuan_id', '!=', $data->id)
-                ->exists()) {
+                ->exists()
+            ) {
                 throw ValidationException::withMessages([
                     'nomor_surat' => 'Nomor surat sudah digunakan oleh surat lain.'
                 ]);
@@ -364,6 +366,7 @@ class SuratController extends Controller
         ];
 
         $blokHtml = [
+            'kop_surat'      => app(SuratRenderer::class)->kopSurat(),
             'data_mahasiswa' => $this->renderDataMahasiswa($ketua),
             'daftar_anggota' => $this->renderDaftarAnggota($anggotas),
         ];
@@ -412,7 +415,7 @@ class SuratController extends Controller
         $html = '<table style="border-collapse:collapse;">';
         foreach ($baris as $label => $nilai) {
             $html .= '<tr><td style="width:150px;padding:1px 0;">' . $label . '</td>'
-                   . '<td style="padding:1px 0;">: ' . e($nilai) . '</td></tr>';
+                . '<td style="padding:1px 0;">: ' . e($nilai) . '</td></tr>';
         }
 
         return $html . '</table>';
@@ -423,8 +426,8 @@ class SuratController extends Controller
         $html = '<table style="border-collapse:collapse;margin-left:30px;">';
         foreach ($anggotas as $i => $anggota) {
             $html .= '<tr><td style="width:30px;vertical-align:top;">' . ($i + 1) . '.</td>'
-                   . '<td style="width:60%;padding:1px 0;">' . e($anggota->nama) . '</td>'
-                   . '<td style="padding:1px 0;">NIM. ' . e($anggota->nim) . '</td></tr>';
+                . '<td style="width:60%;padding:1px 0;">' . e($anggota->nama) . '</td>'
+                . '<td style="padding:1px 0;">NIM. ' . e($anggota->nim) . '</td></tr>';
         }
 
         return $html . '</table>';

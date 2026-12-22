@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\JenisSurat;
 use App\Models\TemplateSurat;
+use App\Services\SuratRenderer;
 use Illuminate\Http\Request;
 
 class TemplateController extends Controller
@@ -119,6 +120,7 @@ class TemplateController extends Controller
             . '<tr><td>2.</td><td>Mahasiswa Contoh Dua</td><td>NIM. 000000002</td></tr></table>';
 
         $ganti += [
+            '[[kop_surat]]'      => app(SuratRenderer::class)->kopSurat(),
             '[[nomor_surat]]'    => e($nomor),
             '[[tanggal_surat]]'  => now()->translatedFormat('j F Y'),
             '[[data_mahasiswa]]' => $dataMahasiswa,

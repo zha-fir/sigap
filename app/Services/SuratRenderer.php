@@ -35,6 +35,7 @@ class SuratRenderer
         // 2. Isian dari sistem
         $tanggalSurat = $surat?->tanggal_surat ?? now();
         $ganti += [
+            '[[kop_surat]]'      => $this->kopSurat(),
             '[[nomor_surat]]'    => e($surat?->nomor_surat ?? '(nomor dibuat otomatis)'),
             '[[tanggal_surat]]'  => $tanggalSurat->translatedFormat('j F Y'),
             '[[data_mahasiswa]]' => $this->dataMahasiswa($ketua),
@@ -49,6 +50,12 @@ class SuratRenderer
         $isi = $surat?->isi_surat ?: $pengajuan->templateSurat->isi_template;
 
         return strtr($isi, $ganti);
+    }
+
+    // Kop resmi jurusan dari satu sumber bersama
+    public function kopSurat(): string
+    {
+        return view('surat._kop')->render();
     }
 
     // Blok Nama / NIM / Program Studi untuk surat satu mahasiswa
@@ -67,7 +74,7 @@ class SuratRenderer
         $html = '<table style="border-collapse:collapse;">';
         foreach ($baris as $label => $nilai) {
             $html .= '<tr><td style="width:150px;padding:1px 0;">' . $label . '</td>'
-                   . '<td style="padding:1px 0;">: ' . e($nilai) . '</td></tr>';
+                . '<td style="padding:1px 0;">: ' . e($nilai) . '</td></tr>';
         }
 
         return $html . '</table>';
@@ -79,8 +86,8 @@ class SuratRenderer
         $html = '<table style="border-collapse:collapse;margin-left:30px;">';
         foreach ($anggotas as $i => $anggota) {
             $html .= '<tr><td style="width:30px;vertical-align:top;">' . ($i + 1) . '.</td>'
-                   . '<td style="width:60%;padding:1px 0;">' . e($anggota->nama) . '</td>'
-                   . '<td style="padding:1px 0;">NIM. ' . e($anggota->nim) . '</td></tr>';
+                . '<td style="width:60%;padding:1px 0;">' . e($anggota->nama) . '</td>'
+                . '<td style="padding:1px 0;">NIM. ' . e($anggota->nim) . '</td></tr>';
         }
 
         return $html . '</table>';
