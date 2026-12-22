@@ -135,11 +135,14 @@ class VerifikasiController extends Controller
         LayananHarianOperatorService $layanan
     ) {
         $validated = $request->validate([
-            'catatan' => ['required', 'string', 'max:1000'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
             'revisi_fields' => ['nullable', 'array'],
             'revisi_fields.*.tandai' => ['nullable'],
             'revisi_fields.*.catatan' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $catatanUmum = trim((string) ($validated['catatan'] ?? ''));
+        $catatanUmum = $catatanUmum !== '' ? $catatanUmum : null;
 
         $hariIni = $layanan->sekarang()->startOfDay();
 
@@ -152,7 +155,8 @@ class VerifikasiController extends Controller
         DB::transaction(function () use (
             $pengajuan,
             $service,
-            $validated
+            $validated,
+            $catatanUmum
         ) {
             $data = Pengajuan::whereKey($pengajuan->id)
                 ->lockForUpdate()
@@ -199,10 +203,14 @@ class VerifikasiController extends Controller
                         'catatan_revisi' => $catatanField,
                     ]);
                 }
+            } elseif ($catatanUmum === null) {
+                throw ValidationException::withMessages([
+                    'catatan' => 'Catatan revisi wajib diisi karena pengajuan ini tidak memiliki field yang bisa ditandai.'
+                ]);
             }
 
             $data->update([
-                'catatan_revisi' => $validated['catatan'],
+                'catatan_revisi' => $catatanUmum,
                 'alasan_tolak' => null
             ]);
 
@@ -210,7 +218,7 @@ class VerifikasiController extends Controller
                 $data,
                 StatusPengajuan::PerluRevisi,
                 auth()->user(),
-                $validated['catatan']
+                $catatanUmum
             );
         });
 
