@@ -29,12 +29,13 @@ class TemplateController extends Controller
     }
 
     // Simpan template baru
+    // Simpan template baru
     public function store(Request $request)
     {
         $data = $request->validate([
             'jenis_surat_id' => ['required', 'exists:jenis_surats,id'],
             'nama'           => ['required', 'string', 'max:255'],
-            'isi_template'   => ['required', 'string'],
+            'isi_template'   => $this->aturanIsiTemplate(),
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
@@ -58,11 +59,12 @@ class TemplateController extends Controller
     }
 
     // Simpan perubahan template (jenis surat tidak dapat diubah)
+    // Simpan perubahan template (jenis surat tidak dapat diubah)
     public function update(Request $request, TemplateSurat $template)
     {
         $data = $request->validate([
             'nama'         => ['required', 'string', 'max:255'],
-            'isi_template' => ['required', 'string'],
+            'isi_template' => $this->aturanIsiTemplate(),
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
@@ -71,6 +73,23 @@ class TemplateController extends Controller
 
         return redirect()->route('admin.template.edit', $template)
             ->with('success', 'Template berhasil diperbarui.');
+    }
+
+    // Isi template tidak boleh hanya berisi tag HTML kosong dari editor
+    private function aturanIsiTemplate(): array
+    {
+        return [
+            'required',
+            'string',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                $teks = html_entity_decode(strip_tags((string) $value), ENT_QUOTES, 'UTF-8');
+                $teks = str_replace("\xc2\xa0", ' ', $teks);
+
+                if (trim($teks) === '') {
+                    $fail('Isi template surat wajib diisi.');
+                }
+            },
+        ];
     }
 
     // Pratinjau dengan data contoh
