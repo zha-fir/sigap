@@ -1,3 +1,24 @@
+# SIGAP — Sistem Informasi Administrasi Surat Jurusan
+
+Copyright (c) 2026 Tim SIGAP:
+
+- Zhafir Bachri Muhammad
+- Siti Ainsha Dunggio
+- Firmansyah Pontoh
+- Amelia H. Yalida
+
+Program Studi Sistem Informasi, Fakultas Teknik,
+Universitas Negeri Gorontalo.
+
+Seluruh hak cipta dilindungi. Source code ini diserahkan untuk keperluan
+penilaian mata kuliah Pemrograman Web Framework. Penggunaan, penyalinan,
+pengubahan, atau pendistribusian di luar keperluan tersebut memerlukan
+izin tertulis dari pemilik hak cipta. Ketentuan lengkap ada di file
+[`LICENSE`](LICENSE).
+
+Framework, pustaka, dan komponen pihak ketiga tetap tunduk pada lisensi
+masing-masing pemiliknya.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
