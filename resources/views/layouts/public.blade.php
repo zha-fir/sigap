@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +12,7 @@
     <link href="{{ asset('css/sigap.css') }}" rel="stylesheet">
     @stack('styles')
 </head>
+
 <body class="public-body">
 
     <header class="public-header">
@@ -42,9 +44,15 @@
     </main>
 
     <footer class="public-footer">
-        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-1 text-center text-md-start">
+        <div
+            class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-1 text-center text-md-start">
             <span><strong>SIGAP</strong> &middot; Sistem Informasi Gerbang Akademik Persuratan</span>
-            <span>&copy; {{ now()->year }} Tim SIGAP &middot; Sistem Informasi, Fakultas Teknik, Universitas Negeri Gorontalo</span>
+            <span>
+                &copy; {{ now()->year }}
+                <a href="https://zha-fir.github.io/Kontributor-SIGAP/" target="_blank" rel="noopener noreferrer">Tim
+                    SIGAP</a>
+                &middot; Sistem Informasi, Fakultas Teknik, Universitas Negeri Gorontalo
+            </span>
         </div>
     </footer>
 
@@ -52,4 +60,5 @@
     <script src="{{ asset('js/sigap.js') }}"></script>
     @stack('scripts')
 </body>
+
 </html>
