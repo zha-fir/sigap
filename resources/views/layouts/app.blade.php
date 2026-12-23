@@ -2,16 +2,38 @@
     $pengguna = auth()->user();
     $roleAktif = $pengguna->role->value;
 
-    // Data notifikasi topbar: hanya memakai data yang sudah tersedia di sistem.
+    // Data pusat tindakan topbar: hanya memakai data yang sudah tersedia di sistem.
     $notifTotal = 0;
     $notifMahasiswa = null;
     $notifKajur = collect();
     $notifOperator = null;
     $layananHariIni = null;
+    $adminHeader = null;
+    $kajurHeader = null;
+    $pengajuanPerStatus = collect();
+    $mahasiswaBerjalan = 0;
+    $mahasiswaSelesai = 0;
 
     if ($roleAktif === 'mahasiswa') {
         $notifMahasiswa = \App\Http\Controllers\Mahasiswa\NotifikasiController::ringkasan();
         $notifTotal = (int) $notifMahasiswa['total'];
+
+        $mahasiswa = $pengguna->mahasiswa;
+        if ($mahasiswa) {
+            $pengajuanPerStatus = \App\Models\Pengajuan::toBase()
+                ->where('mahasiswa_id', $mahasiswa->id)
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status');
+
+            $mahasiswaSelesai = (int) ($pengajuanPerStatus[\App\StatusPengajuan::Selesai->value] ?? 0);
+            $mahasiswaBerjalan = (int) $pengajuanPerStatus->sum()
+                - $mahasiswaSelesai
+                - (int) ($pengajuanPerStatus[\App\StatusPengajuan::Ditolak->value] ?? 0)
+                - (int) ($pengajuanPerStatus[\App\StatusPengajuan::Draft->value] ?? 0);
+        }
+
+        $layananHariIni = app(\App\Services\LayananHarianOperatorService::class)->ringkasanHariIni();
     } elseif ($roleAktif === 'kajur') {
         $notifKajur = \App\Models\Notifikasi::where('user_id', $pengguna->id)
             ->whereNotNull('pengajuan_id')
@@ -22,10 +44,88 @@
             ->whereNotNull('pengajuan_id')
             ->whereNull('read_at')
             ->count();
+
+        $pejabatKajur = $pengguna->pejabat;
+        $kajurHeader = [
+            'menunggu_ttd' => \App\Models\Pengajuan::where('status', \App\StatusPengajuan::MenungguTtd)->count(),
+            'arsip' => \App\Models\Pengajuan::sudahDitandatangani()->count(),
+            'pejabat' => $pejabatKajur,
+            'ttd_siap' => $pejabatKajur && $pejabatKajur->is_active && filled($pejabatKajur->file_ttd),
+        ];
     } elseif ($roleAktif === 'operator') {
         $notifOperator = \App\Http\Controllers\Operator\PengajuanController::ringkasanStatus();
         $notifTotal = (int) ($notifOperator['total_tindakan'] ?? 0);
         $layananHariIni = app(\App\Services\LayananHarianOperatorService::class)->ringkasanHariIni();
+    } elseif ($roleAktif === 'super_admin') {
+        $penggunaNonaktif = \App\Models\User::where('is_active', false)->count();
+        $operatorAktif = \App\Models\User::where('role', \App\RoleUser::Operator->value)
+            ->where('is_active', true)
+            ->count();
+        $pejabatAktif = \App\Models\Pejabat::where('is_active', true)->get();
+        $ttdBelum = $pejabatAktif->filter(fn ($pejabat) => blank($pejabat->file_ttd))->count();
+        $jenisAktif = \App\Models\JenisSurat::where('is_active', true)->count();
+        $jenisTotal = \App\Models\JenisSurat::count();
+        $templateAktif = \App\Models\TemplateSurat::where('is_active', true)->count();
+        $templateTotal = \App\Models\TemplateSurat::count();
+        $liburTerdekat = \App\Models\HariLibur::whereDate(
+            'tanggal',
+            '>=',
+            now(\App\Services\LayananHarianOperatorService::ZONA_WAKTU)->toDateString()
+        )->orderBy('tanggal')->first();
+
+        $warnings = [];
+
+        if ($operatorAktif === 0) {
+            $warnings[] = [
+                'judul' => 'Operator belum siap',
+                'pesan' => 'Belum ada operator aktif. Pengajuan tidak dapat diproses.',
+                'url' => route('admin.users.index', ['role' => 'operator']),
+            ];
+        }
+
+        if ($pejabatAktif->isEmpty()) {
+            $warnings[] = [
+                'judul' => 'Ketua jurusan belum siap',
+                'pesan' => 'Belum ada ketua jurusan aktif.',
+                'url' => route('admin.users.index', ['role' => 'kajur']),
+            ];
+        } elseif ($ttdBelum > 0) {
+            $warnings[] = [
+                'judul' => 'Tanda tangan belum lengkap',
+                'pesan' => "{$ttdBelum} ketua jurusan belum mengunggah tanda tangan.",
+                'url' => route('admin.users.index', ['role' => 'kajur']),
+            ];
+        }
+
+        if ($jenisAktif === 0) {
+            $warnings[] = [
+                'judul' => 'Jenis surat belum siap',
+                'pesan' => 'Belum ada jenis surat aktif.',
+                'url' => route('admin.jenis-surat.index'),
+            ];
+        }
+
+        if ($templateAktif === 0) {
+            $warnings[] = [
+                'judul' => 'Template surat belum siap',
+                'pesan' => 'Belum ada template surat aktif.',
+                'url' => route('admin.template.index'),
+            ];
+        }
+
+        $adminHeader = [
+            'pengguna_nonaktif' => $penggunaNonaktif,
+            'operator_aktif' => $operatorAktif,
+            'kajur_aktif' => $pejabatAktif->count(),
+            'ttd_belum' => $ttdBelum,
+            'jenis_aktif' => $jenisAktif,
+            'jenis_total' => $jenisTotal,
+            'template_aktif' => $templateAktif,
+            'template_total' => $templateTotal,
+            'libur_terdekat' => $liburTerdekat,
+            'warnings' => $warnings,
+        ];
+        $notifTotal = $penggunaNonaktif + count($warnings);
     }
 
     $kataNama = preg_split('/\s+/', trim((string) $pengguna->name), -1, PREG_SPLIT_NO_EMPTY);
@@ -67,6 +167,7 @@
 
             <div class="sidebar-footer d-none d-lg-block">
                 <button type="button" class="sidebar-collapse-btn" data-sidebar-toggle
+                        aria-controls="appSidebar" aria-expanded="true"
                         aria-label="Perkecil atau perbesar sidebar">
                     <i class="bi bi-chevron-double-left"></i>
                     <span class="sidebar-collapse-label">Perkecil sidebar</span>
@@ -81,7 +182,9 @@
 
             {{-- TOPBAR --}}
             <header class="app-topbar">
-                <button type="button" class="topbar-icon-btn" data-sidebar-toggle aria-label="Buka atau tutup menu">
+                <button type="button" class="topbar-icon-btn" data-sidebar-toggle
+                        aria-controls="appSidebar" aria-expanded="true"
+                        aria-label="Buka atau tutup menu">
                     <i class="bi bi-list"></i>
                 </button>
 
@@ -93,262 +196,31 @@
                 <div class="topbar-actions">
 
                     @if ($roleAktif === 'mahasiswa' && $notifMahasiswa !== null)
-                        {{-- NOTIFIKASI (terpisah dari profil) --}}
-                        <div class="dropdown topbar-bell">
-                            <button type="button" class="topbar-icon-btn" data-bs-toggle="dropdown"
-                                    data-bs-popper-config='{"strategy":"fixed"}'
-                                    aria-expanded="false" aria-label="Notifikasi">
-                                <i class="bi bi-bell"></i>
-                                @if ($notifTotal > 0)
-                                    <span class="topbar-bell-badge">{{ $notifTotal > 99 ? '99+' : $notifTotal }}</span>
-                                @endif
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end sigap-dropdown-notif">
-                                <div class="sigap-dropdown-head">
-                                    <span>Notifikasi</span>
-                                    <a href="{{ route('mahasiswa.notifikasi.index') }}">Lihat semua</a>
-                                </div>
-                                <div class="sigap-dropdown-body">
-                                    @php $adaNotif = false; @endphp
-                                    @foreach ($notifMahasiswa['per_status'] as $item)
-                                        @if ($item['jumlah'] > 0)
-                                            @php $adaNotif = true; @endphp
-                                            <a href="{{ route('mahasiswa.notifikasi.index', ['status' => $item['status']->value]) }}"
-                                               class="sigap-notif-item is-unread">
-                                                <span class="sigap-notif-dot"></span>
-                                                <span class="flex-grow-1">
-                                                    <span class="sigap-notif-title d-block">
-                                                        Status: {{ $item['status']->label() }}
-                                                    </span>
-                                                    <span class="sigap-notif-meta d-block">
-                                                        {{ $item['jumlah'] }} pengajuan dengan status ini
-                                                    </span>
-                                                </span>
-                                            </a>
-                                        @endif
-                                    @endforeach
-                                    @if (! $adaNotif)
-                                        <div class="sigap-dropdown-empty">
-                                            <i class="bi bi-bell-slash d-block mb-1 fs-5"></i>
-                                            Belum ada notifikasi baru.
-                                        </div>
-                                    @endif
-                                </div>
-                                <div class="sigap-dropdown-foot">
-                                    <a href="{{ route('mahasiswa.notifikasi.index') }}">Buka semua notifikasi</a>
-                                </div>
-                            </div>
-                        </div>
+                        <x-topbar-notif
+                            :total="$notifTotal"
+                            :label="'Pusat Notifikasi Mahasiswa: ' . $notifTotal . ' notifikasi baru'">
+                            @include('layouts.partials.topbar.mahasiswa')
+                        </x-topbar-notif>
                     @elseif ($roleAktif === 'kajur')
-                        <div class="dropdown topbar-bell">
-                            <button type="button" class="topbar-icon-btn" data-bs-toggle="dropdown"
-                                    data-bs-popper-config='{"strategy":"fixed"}'
-                                    aria-expanded="false" aria-label="Notifikasi">
-                                <i class="bi bi-bell"></i>
-                                @if ($notifTotal > 0)
-                                    <span class="topbar-bell-badge">{{ $notifTotal > 99 ? '99+' : $notifTotal }}</span>
-                                @endif
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end sigap-dropdown-notif">
-                                <div class="sigap-dropdown-head">
-                                    <span>Notifikasi Surat</span>
-                                    <a href="{{ route('kajur.surat.index') }}">Daftar surat</a>
-                                </div>
-                                <div class="sigap-dropdown-body">
-                                    @forelse ($notifKajur as $n)
-                                        <a href="{{ route('kajur.surat.index') }}"
-                                           class="sigap-notif-item {{ $n->read_at ? '' : 'is-unread' }}">
-                                            <span class="sigap-notif-dot {{ $n->read_at ? 'is-read' : '' }}"></span>
-                                            <span class="flex-grow-1">
-                                                <span class="sigap-notif-title d-block">{{ $n->judul }}</span>
-                                                <span class="sigap-notif-meta d-block">
-                                                    {{ $n->pesan }} &middot; {{ $n->created_at->diffForHumans() }}
-                                                </span>
-                                            </span>
-                                        </a>
-                                    @empty
-                                        <div class="sigap-dropdown-empty">
-                                            <i class="bi bi-bell-slash d-block mb-1 fs-5"></i>
-                                            Belum ada notifikasi.
-                                        </div>
-                                    @endforelse
-                                </div>
-                                <div class="sigap-dropdown-foot">
-                                    <a href="{{ route('kajur.surat.index') }}">Lihat daftar surat</a>
-                                </div>
-                            </div>
-                        </div>
+                        <x-topbar-notif
+                            :total="$notifTotal"
+                            :label="'Pusat Tanda Tangan: ' . $notifTotal . ' surat baru'">
+                            @include('layouts.partials.topbar.kajur')
+                        </x-topbar-notif>
                     @elseif ($roleAktif === 'operator' && $notifOperator !== null)
-                        @php
-                            $perluTindakan = $notifOperator['perlu_tindakan'] ?? [];
-                            $perkembangan = $notifOperator['perkembangan'] ?? [];
-                            $perStatusOperator = $notifOperator['per_status'] ?? [];
-
-                            $labelLayanan = 'Tutup';
-                            $warnaLayanan = 'secondary';
-                            $statusLayanan = 'tutup';
-                            $layananAktif = $layananHariIni['layanan'] ?? null;
-
-                            if (($layananHariIni['status_kehadiran'] ?? 'hadir') === 'izin') {
-                                $labelLayanan = 'Izin';
-                                $warnaLayanan = 'warning';
-                                $statusLayanan = 'izin';
-                            } elseif (($layananHariIni['akhir_pekan'] ?? false) || ($layananHariIni['hari_libur'] ?? false)) {
-                                $labelLayanan = 'Libur';
-                            } elseif ((int) ($layananHariIni['kuota'] ?? 0) > 0) {
-                                $statusLayanan = 'buka';
-                                if ($layananAktif && $layananAktif->dibuka_at) {
-                                    $labelLayanan = 'Buka';
-                                    $warnaLayanan = 'success';
-                                } else {
-                                    $labelLayanan = 'Belum dibuka';
-                                    $warnaLayanan = 'warning';
-                                }
-                            }
-
-                            $jumlahVerifikasi = (int) ($perStatusOperator['diajukan'] ?? 0)
-                                + (int) ($perStatusOperator['sudah_diperbaiki'] ?? 0);
-                            $jumlahBuat = (int) ($perStatusOperator['diproses'] ?? 0);
-                            $jumlahSerahkan = (int) ($perStatusOperator['ditandatangani'] ?? 0)
-                                + (int) ($perStatusOperator['siap_diambil'] ?? 0);
-
-                            $perluTampil = array_values(array_filter(
-                                $perluTindakan,
-                                fn ($item) => (int) ($item['jumlah'] ?? 0) > 0
-                            ));
-                            $statusPrioritas = $perluTampil[0]['status']->value ?? null;
-                            $tanggalLayanan = $layananHariIni['tanggal'] ?? null;
-                            $tanggalTampil = $tanggalLayanan
-                                ? $tanggalLayanan->locale('id')->translatedFormat('l, d F Y')
-                                : '';
-                            $catatanPergeseran = $layananHariIni['catatan_pergeseran'] ?? null;
-                        @endphp
-                        <div class="dropdown topbar-bell">
-                            <button type="button" class="topbar-icon-btn" data-bs-toggle="dropdown"
-                                    data-bs-popper-config='{"strategy":"fixed"}'
-                                    aria-expanded="false"
-                                    aria-label="Pusat Tindakan Operator: {{ $notifTotal }} pekerjaan perlu tindakan">
-                                <i class="bi bi-bell"></i>
-                                <span id="badge-total-tindakan"
-                                      class="topbar-bell-badge {{ $notifTotal > 0 ? '' : 'd-none' }}">{{ $notifTotal > 99 ? '99+' : $notifTotal }}</span>
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end sigap-dropdown-notif sigap-dropdown-operator">
-                                <div class="sigap-operator-head">
-                                    <div class="sigap-operator-head-main">
-                                        <span class="sigap-operator-head-title">Pusat Tindakan</span>
-                                        <span class="sigap-operator-head-date">{{ $tanggalTampil }}</span>
-                                    </div>
-                                    <span class="sigap-operator-head-total">
-                                        <strong id="operatorHeaderTotal">{{ $notifTotal }}</strong>
-                                        <span>perlu tindakan</span>
-                                    </span>
-                                </div>
-
-                                <div class="sigap-dropdown-body">
-                                    <div class="sigap-operator-context">
-                                        <div class="sigap-operator-context-main">
-                                            <span class="badge text-bg-{{ $warnaLayanan }}">{{ $labelLayanan }}</span>
-                                            <span class="sigap-operator-context-text">
-                                                @if ($statusLayanan === 'buka')
-                                                    Kuota terpakai <strong>{{ (int) ($layananHariIni['sudah_dibuka'] ?? 0) }}</strong>
-                                                    &middot; sisa <strong>{{ (int) ($layananHariIni['sisa_kuota'] ?? 0) }}</strong>
-                                                @elseif ($statusLayanan === 'izin')
-                                                    Operator hari ini izin.
-                                                @elseif (($layananHariIni['akhir_pekan'] ?? false) || ($layananHariIni['hari_libur'] ?? false))
-                                                    Hari ini bukan hari layanan.
-                                                @else
-                                                    Kuota layanan hari ini kosong atau ditutup.
-                                                @endif
-                                            </span>
-                                        </div>
-                                        @if ($catatanPergeseran)
-                                            <div class="sigap-operator-context-note">
-                                                <i class="bi bi-clock-history"></i>
-                                                <span>{{ $catatanPergeseran }}</span>
-                                            </div>
-                                        @endif
-                                        <a href="{{ route('operator.layanan.index') }}" class="sigap-operator-context-link">
-                                            <i class="bi bi-sliders"></i>Pengaturan Layanan
-                                        </a>
-                                    </div>
-
-                                    <div class="sigap-operator-cards">
-                                        <a href="{{ route('operator.pengajuan.index', ['status' => 'verifikasi']) }}"
-                                           class="sigap-operator-card">
-                                            <span class="sigap-operator-card-icon"><i class="bi bi-clipboard-check"></i></span>
-                                            <span class="sigap-operator-card-value" id="operatorCountVerifikasi">{{ $jumlahVerifikasi }}</span>
-                                            <span class="sigap-operator-card-label">Verifikasi</span>
-                                        </a>
-                                        <a href="{{ route('operator.surat.buat') }}" class="sigap-operator-card">
-                                            <span class="sigap-operator-card-icon"><i class="bi bi-file-earmark-plus"></i></span>
-                                            <span class="sigap-operator-card-value" id="operatorCountBuat">{{ $jumlahBuat }}</span>
-                                            <span class="sigap-operator-card-label">Buat Surat</span>
-                                        </a>
-                                        <a href="{{ route('operator.surat.index') }}" class="sigap-operator-card">
-                                            <span class="sigap-operator-card-icon"><i class="bi bi-send-check"></i></span>
-                                            <span class="sigap-operator-card-value" id="operatorCountSerahkan">{{ $jumlahSerahkan }}</span>
-                                            <span class="sigap-operator-card-label">Serahkan</span>
-                                        </a>
-                                    </div>
-
-                                    <div id="operatorTaskSection" class="{{ $perluTampil ? '' : 'd-none' }}">
-                                        <div class="sigap-notif-group-title">Perlu tindakan</div>
-                                        <div id="operatorTaskList">
-                                            @foreach ($perluTindakan as $item)
-                                                @php
-                                                    $adaJumlah = (int) ($item['jumlah'] ?? 0) > 0;
-                                                    $kelasPrioritas = ($adaJumlah && $statusPrioritas === $item['status']->value)
-                                                        ? 'is-priority'
-                                                        : '';
-                                                @endphp
-                                                <a href="{{ $item['url'] }}"
-                                                   data-status="{{ $item['status']->value }}"
-                                                   class="sigap-notif-item sigap-operator-notif-item sigap-operator-task {{ $adaJumlah ? '' : 'd-none' }} {{ $kelasPrioritas }}">
-                                                    <span class="sigap-nav-dot text-{{ $item['status']->badge() }}"></span>
-                                                    <span class="flex-grow-1 min-w-0">
-                                                        <span class="sigap-notif-title d-block">{{ $item['status']->label() }}</span>
-                                                        <span class="sigap-notif-meta d-block">{{ $item['keterangan'] ?? '' }}</span>
-                                                    </span>
-                                                    <span class="sigap-operator-notif-count text-bg-{{ $item['status']->badge() }} {{ $adaJumlah ? '' : 'd-none' }}">
-                                                        {{ (int) ($item['jumlah'] ?? 0) }}
-                                                    </span>
-                                                    <i class="bi bi-chevron-right sigap-operator-task-chevron"></i>
-                                                </a>
-                                            @endforeach
-                                        </div>
-                                    </div>
-
-                                    <div id="operatorEmptyState" class="sigap-operator-empty {{ $notifTotal > 0 ? 'd-none' : '' }}">
-                                        <i class="bi bi-check-circle-fill"></i>
-                                        <span>Semua pekerjaan operator sudah beres.</span>
-                                    </div>
-
-                                    <div class="sigap-notif-group-title">Perkembangan</div>
-                                    <div class="sigap-operator-chips">
-                                        @foreach ($perkembangan as $item)
-                                            @php $jumlahPerkembangan = (int) ($item['jumlah'] ?? 0); @endphp
-                                            <a href="{{ $item['url'] }}"
-                                               data-perkembangan-status="{{ $item['status']->value }}"
-                                               class="sigap-operator-chip {{ $jumlahPerkembangan > 0 ? '' : 'is-empty' }}"
-                                               title="{{ $item['keterangan'] ?? '' }}">
-                                                <span class="sigap-nav-dot text-{{ $item['status']->badge() }}"></span>
-                                                <span class="sigap-operator-chip-label">{{ $item['status']->label() }}</span>
-                                                <span class="sigap-operator-chip-count text-bg-{{ $item['status']->badge() }}">{{ $jumlahPerkembangan }}</span>
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                </div>
-
-                                <div class="sigap-dropdown-foot sigap-operator-foot">
-                                    <a href="{{ route('operator.pengajuan.index') }}">
-                                        <i class="bi bi-inboxes"></i>Antrean Pengajuan
-                                    </a>
-                                    <a href="{{ route('operator.surat.index') }}">
-                                        <i class="bi bi-file-earmark-check"></i>Pemeriksaan Surat
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
+                        <x-topbar-notif
+                            :total="$notifTotal"
+                            badge="badge-total-tindakan"
+                            :label="'Pusat Tindakan Operator: ' . $notifTotal . ' pekerjaan perlu tindakan'"
+                            menu="sigap-dropdown-operator">
+                            @include('layouts.partials.topbar.operator')
+                        </x-topbar-notif>
+                    @elseif ($roleAktif === 'super_admin' && $adminHeader !== null)
+                        <x-topbar-notif
+                            :total="$notifTotal"
+                            :label="'Pusat Pemeriksaan: ' . $notifTotal . ' perlu diperiksa'">
+                            @include('layouts.partials.topbar.admin')
+                        </x-topbar-notif>
                     @endif
 
                     <span class="topbar-divider d-none d-md-inline-block"></span>
@@ -402,14 +274,16 @@
             {{-- ISI HALAMAN --}}
             <main class="app-main">
                 @if (session('success'))
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+                        <i class="bi bi-check-circle flex-shrink-0"></i>
+                        <div class="flex-grow-1">{{ session('success') }}</div>
                         <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup"></button>
                     </div>
                 @endif
                 @if (session('error'))
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="bi bi-exclamation-triangle me-1"></i>{{ session('error') }}
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+                        <i class="bi bi-exclamation-triangle flex-shrink-0"></i>
+                        <div class="flex-grow-1">{{ session('error') }}</div>
                         <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup"></button>
                     </div>
                 @endif

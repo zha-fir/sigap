@@ -26,23 +26,16 @@
         </div>
     </div>
 
-    {{-- Notifikasi --}}
-    @if (session('success'))
-        <div class="alert alert-success border-0 shadow-sm rounded-3">
-            <i class="bi bi-check-circle-fill me-2"></i>
-            {{ session('success') }}
-        </div>
-    @endif
-
     @if ($errors->any())
-        <div class="alert alert-danger border-0 shadow-sm rounded-3">
-            <div class="fw-semibold mb-2">
-                <i class="bi bi-exclamation-circle-fill me-2"></i>
-                Terjadi kesalahan
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-exclamation-circle-fill flex-shrink-0"></i>
+            <div class="flex-grow-1">
+                <div class="fw-semibold mb-1">Terjadi kesalahan</div>
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
             </div>
-            @foreach ($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     @endif
 
