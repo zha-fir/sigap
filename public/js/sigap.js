@@ -40,9 +40,24 @@
     function applyCollapsed(collapsed) {
         if (!isDesktop()) {
             shell.classList.remove('is-collapsed');
+            syncToggleAria();
             return;
         }
         shell.classList.toggle('is-collapsed', collapsed);
+        syncToggleAria();
+    }
+
+    function isSidebarExpanded() {
+        return isDesktop()
+            ? !shell.classList.contains('is-collapsed')
+            : shell.classList.contains('sidebar-open');
+    }
+
+    function syncToggleAria() {
+        var expanded = isSidebarExpanded() ? 'true' : 'false';
+        document.querySelectorAll('[data-sidebar-toggle]').forEach(function (btn) {
+            btn.setAttribute('aria-expanded', expanded);
+        });
     }
 
     function saveCollapsed(collapsed) {
@@ -69,6 +84,7 @@
         } else {
             shell.classList.remove('is-collapsed');
         }
+        syncToggleAria();
         hideTooltip();
     });
 
@@ -79,11 +95,19 @@
             saveCollapsed(next);
         } else {
             shell.classList.toggle('sidebar-open');
+            syncToggleAria();
         }
+        hideTooltip();
     }
 
     function closeDrawer() {
+        var wasOpen = shell.classList.contains('sidebar-open');
         shell.classList.remove('sidebar-open');
+        syncToggleAria();
+        if (wasOpen && !isDesktop()) {
+            var opener = document.querySelector('.app-topbar [data-sidebar-toggle]');
+            if (opener) opener.focus();
+        }
     }
 
     document.querySelectorAll('[data-sidebar-toggle]').forEach(function (btn) {
@@ -102,21 +126,25 @@
     function hideTooltip() {
         if (tooltip) tooltip.classList.remove('is-visible');
     }
+    function showTooltip(link) {
+        if (!isDesktop() || !shell.classList.contains('is-collapsed')) return;
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.className = 'sigap-tooltip';
+            document.body.appendChild(tooltip);
+        }
+        tooltip.textContent = link.getAttribute('data-tooltip');
+        var rect = link.getBoundingClientRect();
+        tooltip.style.left = (rect.right + 10) + 'px';
+        tooltip.style.top = (rect.top + rect.height / 2) + 'px';
+        tooltip.classList.add('is-visible');
+    }
+
     document.querySelectorAll('.sigap-nav-link[data-tooltip]').forEach(function (link) {
-        link.addEventListener('mouseenter', function () {
-            if (!isDesktop() || !shell.classList.contains('is-collapsed')) return;
-            if (!tooltip) {
-                tooltip = document.createElement('div');
-                tooltip.className = 'sigap-tooltip';
-                document.body.appendChild(tooltip);
-            }
-            tooltip.textContent = link.getAttribute('data-tooltip');
-            var rect = link.getBoundingClientRect();
-            tooltip.style.left = (rect.right + 10) + 'px';
-            tooltip.style.top = (rect.top + rect.height / 2) + 'px';
-            tooltip.classList.add('is-visible');
-        });
+        link.addEventListener('mouseenter', function () { showTooltip(link); });
+        link.addEventListener('focus', function () { showTooltip(link); });
         link.addEventListener('mouseleave', hideTooltip);
+        link.addEventListener('blur', hideTooltip);
         link.addEventListener('click', hideTooltip);
     });
 
