@@ -4,12 +4,7 @@
 
 @section('content')
 
-<div class="page-head">
-    <div>
-        <h1 class="page-head-title">Dashboard Operator</h1>
-        <p class="page-head-sub">Ringkasan pekerjaan layanan surat jurusan.</p>
-    </div>
-</div>
+<x-page-head title="Dashboard Operator" subtitle="Ringkasan pekerjaan layanan surat jurusan." />
 
 <x-welcome-card />
 
@@ -19,69 +14,8 @@
     </div>
 @endif
 
-<div class="row g-3 mb-4">
-    @foreach($statistik as $item)
-        @php
-            $ikonWarna = match ($item['warna']) {
-                'primary' => 'stat-icon-sky',
-                'info' => 'stat-icon-sky',
-                'warning' => 'stat-icon-amber',
-                'success' => 'stat-icon-green',
-                'danger' => 'stat-icon-red',
-                default => 'stat-icon-sky',
-            };
-        @endphp
-        <div class="col-6 col-xl-3">
-            <a href="{{ $item['url'] }}" class="stat-link">
-                <div class="card stat-card">
-                    <div class="card-body">
-                        <div class="min-w-0">
-                            <p class="stat-label">{{ $item['nama'] }}</p>
-                            <p class="stat-value">{{ $item['jumlah'] }}</p>
-                        </div>
-                        <span class="stat-icon {{ $ikonWarna }}"><i class="bi bi-{{ $item['ikon'] }}"></i></span>
-                    </div>
-                </div>
-            </a>
-        </div>
-    @endforeach
-</div>
-
-@if(isset($ringkasanLayanan))
-<div class="card mb-4">
-    <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3">
-        <div class="small">
-            <strong>Layanan Hari Ini:</strong>
-            @if($ringkasanLayanan['status_kehadiran'] === 'izin')
-                <span class="badge text-bg-warning">Izin</span>
-            @elseif($ringkasanLayanan['akhir_pekan'] || $ringkasanLayanan['hari_libur'])
-                <span class="badge text-bg-secondary">Libur</span>
-            @else
-                <span class="badge text-bg-success">Hadir</span>
-            @endif
-            <span class="text-muted mx-1">&middot;</span>Kuota: <strong>{{ $ringkasanLayanan['kuota'] }}</strong>
-            <span class="text-muted mx-1">&middot;</span>Terpakai: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}</strong>
-            <span class="text-muted mx-1">&middot;</span>Sisa Kuota: <strong>{{ $ringkasanLayanan['sisa_kuota'] }}</strong>
-            @if(!empty($ringkasanLayanan['catatan_pergeseran']))
-                <div class="text-warning-emphasis mt-1">
-                    <i class="bi bi-clock-history me-1"></i>{{ $ringkasanLayanan['catatan_pergeseran'] }}
-                </div>
-            @endif
-        </div>
-
-        <a href="{{ route('operator.layanan.index') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-sliders"></i>Pengaturan Layanan
-        </a>
-    </div>
-</div>
-@endif
-
-<div class="card">
-    <div class="card-header d-flex align-items-center gap-2">
-        <i class="bi bi-list-task text-primary"></i>
-        Pekerjaan yang Perlu Ditindaklanjuti
-    </div>
-
+{{-- Pekerjaan yang perlu ditindaklanjuti lebih dulu --}}
+<x-panel title="Pekerjaan yang Perlu Ditindaklanjuti" icon="list-task" class="mb-4">
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
@@ -128,16 +62,65 @@
                 @empty
                     <tr>
                         <td colspan="5">
-                            <div class="empty-state">
-                                <i class="bi bi-check2-circle"></i>
+                            <x-empty-state icon="check2-circle">
                                 Tidak ada pekerjaan yang membutuhkan tindakan saat ini.
-                            </div>
+                            </x-empty-state>
                         </td>
                     </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
+</x-panel>
+
+@if(isset($ringkasanLayanan))
+<x-panel title="Layanan Hari Ini" icon="calendar-check" class="mb-4">
+    <x-slot:actions>
+        <a href="{{ route('operator.layanan.index') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-sliders"></i>Pengaturan Layanan
+        </a>
+    </x-slot:actions>
+
+    <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="sigap-service-summary">
+            @if($ringkasanLayanan['status_kehadiran'] === 'izin')
+                <span class="badge text-bg-warning">Izin</span>
+            @elseif($ringkasanLayanan['akhir_pekan'] || $ringkasanLayanan['hari_libur'])
+                <span class="badge text-bg-secondary">Libur</span>
+            @else
+                <span class="badge text-bg-success">Hadir</span>
+            @endif
+            <span>Kuota: <strong>{{ $ringkasanLayanan['kuota'] }}</strong></span>
+            <span class="text-muted">&middot;</span>
+            <span>Terpakai: <strong>{{ $ringkasanLayanan['sudah_dibuka'] }}</strong></span>
+            <span class="text-muted">&middot;</span>
+            <span>Sisa Kuota: <strong>{{ $ringkasanLayanan['sisa_kuota'] }}</strong></span>
+        </div>
+
+        @if(!empty($ringkasanLayanan['catatan_pergeseran']))
+            <div class="small text-warning-emphasis w-100">
+                <i class="bi bi-clock-history me-1"></i>{{ $ringkasanLayanan['catatan_pergeseran'] }}
+            </div>
+        @endif
+    </div>
+</x-panel>
+@endif
+
+<div class="row row-cols-2 row-cols-xl-4 g-3 mb-4">
+    @foreach($statistik as $item)
+        @php
+            $tone = match ($item['warna']) {
+                'warning' => 'amber',
+                'success' => 'green',
+                'danger' => 'red',
+                default => 'sky',
+            };
+        @endphp
+        <div class="col">
+            <x-stat-card :label="$item['nama']" :value="$item['jumlah']" :icon="$item['ikon']"
+                :tone="$tone" :href="$item['url']" />
+        </div>
+    @endforeach
 </div>
 
 @endsection

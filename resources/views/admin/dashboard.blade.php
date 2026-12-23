@@ -3,25 +3,17 @@
 @section('title', 'Dashboard Super Admin')
 
 @section('content')
-    <div class="page-head">
-        <div>
-            <h1 class="page-head-title">Dashboard Super Admin</h1>
-            <p class="page-head-sub">Ringkasan pengguna, pengajuan, dan konfigurasi sistem SIGAP.</p>
-        </div>
-    </div>
+    <x-page-head title="Dashboard Super Admin" subtitle="Ringkasan pengguna, pengajuan, dan konfigurasi sistem SIGAP." />
 
     <x-welcome-card />
 
     {{-- 1. Perlu perhatian --}}
     @if (count($peringatan) > 0)
-        <div class="card mb-4" style="border-left: 4px solid #F59E0B;">
-            <div class="card-header d-flex align-items-center gap-2">
-                <i class="bi bi-exclamation-triangle text-warning"></i>
-                Perlu perhatian ({{ count($peringatan) }})
-            </div>
-            <ul class="list-group list-group-flush">
+        <x-attention-panel tone="warning" icon="exclamation-triangle-fill"
+            :title="'Perlu perhatian (' . count($peringatan) . ')'" class="mb-4">
+            <ul class="sigap-attention-list">
                 @foreach ($peringatan as $item)
-                    <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                    <li>
                         <span>{{ $item['pesan'] }}</span>
                         @if ($item['url'])
                             <a href="{{ $item['url'] }}" class="btn btn-sm btn-outline-secondary flex-shrink-0">
@@ -31,71 +23,37 @@
                     </li>
                 @endforeach
             </ul>
-        </div>
+        </x-attention-panel>
     @else
-        <div class="alert alert-success d-flex align-items-center gap-2">
-            <i class="bi bi-check-circle"></i>
+        <x-attention-panel tone="success" icon="check-circle" class="mb-4">
             Semua berjalan normal, tidak ada yang perlu ditindaklanjuti.
-        </div>
+        </x-attention-panel>
     @endif
 
     {{-- 2. Kartu ringkasan --}}
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-3">
-            <div class="card stat-card">
-                <div class="card-body">
-                    <div>
-                        <p class="stat-label">Total pengguna</p>
-                        <p class="stat-value">{{ $totalUser }}</p>
-                        <p class="stat-label mt-1">{{ $userAktif }} aktif, {{ $totalUser - $userAktif }} nonaktif</p>
-                    </div>
-                    <span class="stat-icon stat-icon-sky"><i class="bi bi-people"></i></span>
-                </div>
-            </div>
+    <div class="row row-cols-2 row-cols-xl-4 g-3 mb-4">
+        <div class="col">
+            <x-stat-card label="Total pengguna" :value="$totalUser" icon="people" tone="sky"
+                :hint="$userAktif . ' aktif, ' . ($totalUser - $userAktif) . ' nonaktif'" />
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card stat-card">
-                <div class="card-body">
-                    <div>
-                        <p class="stat-label">Total pengajuan</p>
-                        <p class="stat-value">{{ $totalPengajuan }}</p>
-                        <p class="stat-label mt-1">{{ $pengajuanBulanIni }} dibuat bulan ini</p>
-                    </div>
-                    <span class="stat-icon stat-icon-sky"><i class="bi bi-envelope-paper"></i></span>
-                </div>
-            </div>
+        <div class="col">
+            <x-stat-card label="Total pengajuan" :value="$totalPengajuan" icon="envelope-paper" tone="sky"
+                :hint="$pengajuanBulanIni . ' dibuat bulan ini'" />
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card stat-card">
-                <div class="card-body">
-                    <div>
-                        <p class="stat-label">Pengajuan berjalan</p>
-                        <p class="stat-value">{{ $pengajuanBerjalan }}</p>
-                        <p class="stat-label mt-1">belum selesai atau ditolak</p>
-                    </div>
-                    <span class="stat-icon stat-icon-amber"><i class="bi bi-hourglass-split"></i></span>
-                </div>
-            </div>
+        <div class="col">
+            <x-stat-card label="Pengajuan berjalan" :value="$pengajuanBerjalan" icon="hourglass-split" tone="amber"
+                hint="belum selesai atau ditolak" />
         </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card stat-card">
-                <div class="card-body">
-                    <div>
-                        <p class="stat-label">Template aktif</p>
-                        <p class="stat-value">{{ $templateAktif }}</p>
-                        <p class="stat-label mt-1">dari {{ $totalTemplate }} template</p>
-                    </div>
-                    <span class="stat-icon stat-icon-green"><i class="bi bi-file-earmark-text"></i></span>
-                </div>
-            </div>
+        <div class="col">
+            <x-stat-card label="Template aktif" :value="$templateAktif" icon="file-earmark-text" tone="green"
+                :hint="'dari ' . $totalTemplate . ' template'" />
         </div>
     </div>
 
     <div class="row g-3 mb-4">
         {{-- 3. Pengguna per role --}}
         <div class="col-lg-5">
-            <div class="card h-100">
-                <div class="card-header">Pengguna per role</div>
+            <x-panel title="Pengguna per role" icon="people" class="h-100">
                 <div class="card-body">
                     @foreach (\App\RoleUser::cases() as $role)
                         @php
@@ -116,13 +74,12 @@
                         Kelola pengguna <i class="bi bi-arrow-right"></i>
                     </a>
                 </div>
-            </div>
+            </x-panel>
         </div>
 
         {{-- 4. Pengajuan per status --}}
         <div class="col-lg-7">
-            <div class="card h-100">
-                <div class="card-header">Pengajuan per status</div>
+            <x-panel title="Pengajuan per status" icon="clipboard-data" class="h-100">
                 <div class="table-responsive">
                     <table class="table align-middle">
                         <tbody>
@@ -135,15 +92,14 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-panel>
         </div>
     </div>
 
     <div class="row g-3 mb-4">
         {{-- 5. Tren 6 bulan --}}
         <div class="col-lg-5">
-            <div class="card h-100">
-                <div class="card-header">Pengajuan 6 bulan terakhir</div>
+            <x-panel title="Pengajuan 6 bulan terakhir" icon="graph-up" class="h-100">
                 <div class="card-body">
                     @foreach ($tren as $bulan)
                         <div class="d-flex align-items-center mb-2 gap-2">
@@ -155,13 +111,12 @@
                         </div>
                     @endforeach
                 </div>
-            </div>
+            </x-panel>
         </div>
 
         {{-- 6. Pengajuan terbaru --}}
         <div class="col-lg-7">
-            <div class="card h-100">
-                <div class="card-header">Pengajuan terbaru</div>
+            <x-panel title="Pengajuan terbaru" icon="clock-history" class="h-100">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
                         <thead>
@@ -185,22 +140,21 @@
                             @empty
                                 <tr>
                                     <td colspan="5">
-                                        <div class="empty-state"><i class="bi bi-inbox"></i>Belum ada pengajuan.</div>
+                                        <x-empty-state icon="inbox">Belum ada pengajuan.</x-empty-state>
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-panel>
         </div>
     </div>
 
     <div class="row g-3">
         {{-- 7. Pintasan --}}
         <div class="col-lg-7">
-            <div class="card h-100">
-                <div class="card-header">Pintasan</div>
+            <x-panel title="Pintasan" icon="lightning-charge" class="h-100">
                 <div class="card-body d-flex flex-wrap gap-2">
                     <a href="{{ route('admin.users.create') }}" class="btn btn-outline-primary">
                         <i class="bi bi-person-plus"></i>Tambah pengguna
@@ -218,13 +172,12 @@
                         <i class="bi bi-gear"></i>Pengaturan
                     </a>
                 </div>
-            </div>
+            </x-panel>
         </div>
 
         {{-- 8. Info layanan --}}
         <div class="col-lg-5">
-            <div class="card h-100">
-                <div class="card-header">Pengaturan layanan saat ini</div>
+            <x-panel title="Pengaturan layanan saat ini" icon="sliders" class="h-100">
                 <ul class="list-group list-group-flush small">
                     <li class="list-group-item d-flex justify-content-between">
                         <span>Jam layanan</span>
@@ -235,7 +188,7 @@
                         <span class="fw-semibold">{{ $layanan['estimasi'] }} hari kerja</span>
                     </li>
                 </ul>
-            </div>
+            </x-panel>
         </div>
     </div>
 @endsection

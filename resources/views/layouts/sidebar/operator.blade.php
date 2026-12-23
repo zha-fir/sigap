@@ -12,14 +12,26 @@
         + (int) ($perStatus[\App\StatusPengajuan::SiapDiambil->value] ?? 0);
 
     $jumlahTindakan = (int) ($ringkasanStatus['total_tindakan'] ?? 0);
+
+    $dashboardAktif = request()->routeIs('operator.dashboard');
+    $antreanAktif = request()->routeIs('operator.pengajuan.index')
+        || request()->routeIs('operator.pengajuan.show')
+        || request()->routeIs('operator.verifikasi.*');
+    $buatAktif = request()->routeIs('operator.surat.buat')
+        || request()->routeIs('operator.pengajuan.surat.*');
+    $periksaAktif = request()->routeIs('operator.surat.index')
+        || request()->routeIs('operator.surat.pratinjau');
+    $arsipAktif = request()->routeIs('operator.arsip.*');
+    $layananAktif = request()->routeIs('operator.layanan.*');
 @endphp
 
 <ul class="sigap-nav">
 
     <li>
         <a href="{{ route('operator.dashboard') }}"
-           class="sigap-nav-link {{ request()->routeIs('operator.dashboard') ? 'active' : '' }}"
-           data-tooltip="Dashboard">
+           class="sigap-nav-link {{ $dashboardAktif ? 'active' : '' }}"
+           data-tooltip="Dashboard"
+           @if ($dashboardAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-speedometer2"></i></span>
             <span class="sigap-nav-label">Dashboard</span>
         </a>
@@ -27,13 +39,14 @@
 
     <li>
         <a href="{{ route('operator.pengajuan.index') }}"
-           class="sigap-nav-link {{ request()->routeIs('operator.pengajuan.*') || request()->routeIs('operator.verifikasi.*') ? 'active' : '' }}"
-           data-tooltip="Antrean Pengajuan">
+           class="sigap-nav-link {{ $antreanAktif ? 'active' : '' }}"
+           data-tooltip="Antrean Pengajuan"
+           @if ($antreanAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-inboxes"></i></span>
             <span class="sigap-nav-label">Antrean Pengajuan</span>
             <span id="badge-antrean-operator"
                   class="sigap-nav-badge text-bg-{{ \App\StatusPengajuan::Diajukan->badge() }} {{ $jumlahBaru > 0 ? '' : 'd-none' }}">
-                {{ $jumlahBaru }}
+                {{ $jumlahBaru > 99 ? '99+' : $jumlahBaru }}
             </span>
         </a>
     </li>
@@ -42,34 +55,37 @@
 
     <li>
         <a href="{{ route('operator.surat.buat') }}"
-           class="sigap-nav-link {{ request()->routeIs('operator.surat.buat') || request()->routeIs('operator.pengajuan.surat.*') ? 'active' : '' }}"
-           data-tooltip="Buat Surat">
+           class="sigap-nav-link {{ $buatAktif ? 'active' : '' }}"
+           data-tooltip="Buat Surat"
+           @if ($buatAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-file-earmark-plus"></i></span>
             <span class="sigap-nav-label">Buat Surat</span>
             <span id="badge-buat-surat-operator"
                   class="sigap-nav-badge text-bg-{{ \App\StatusPengajuan::Diproses->badge() }} {{ $jumlahDiproses > 0 ? '' : 'd-none' }}">
-                {{ $jumlahDiproses }}
+                {{ $jumlahDiproses > 99 ? '99+' : $jumlahDiproses }}
             </span>
         </a>
     </li>
 
     <li>
         <a href="{{ route('operator.surat.index') }}"
-           class="sigap-nav-link {{ request()->routeIs('operator.surat.index') || request()->routeIs('operator.surat.pratinjau') ? 'active' : '' }}"
-           data-tooltip="Pemeriksaan Surat">
+           class="sigap-nav-link {{ $periksaAktif ? 'active' : '' }}"
+           data-tooltip="Pemeriksaan Surat"
+           @if ($periksaAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-file-earmark-check"></i></span>
             <span class="sigap-nav-label">Pemeriksaan Surat</span>
             <span id="badge-periksa-surat-operator"
                   class="sigap-nav-badge text-bg-{{ \App\StatusPengajuan::Ditandatangani->badge() }} {{ $jumlahPeriksa > 0 ? '' : 'd-none' }}">
-                {{ $jumlahPeriksa }}
+                {{ $jumlahPeriksa > 99 ? '99+' : $jumlahPeriksa }}
             </span>
         </a>
     </li>
 
     <li>
         <a href="{{ route('operator.arsip.index') }}"
-           class="sigap-nav-link {{ request()->routeIs('operator.arsip.*') ? 'active' : '' }}"
-           data-tooltip="Arsip Surat">
+           class="sigap-nav-link {{ $arsipAktif ? 'active' : '' }}"
+           data-tooltip="Arsip Surat"
+           @if ($arsipAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-archive"></i></span>
             <span class="sigap-nav-label">Arsip Surat</span>
         </a>
@@ -79,8 +95,9 @@
 
     <li>
         <a href="{{ route('operator.layanan.index') }}"
-           class="sigap-nav-link {{ request()->routeIs('operator.layanan.*') ? 'active' : '' }}"
-           data-tooltip="Pengaturan Layanan">
+           class="sigap-nav-link {{ $layananAktif ? 'active' : '' }}"
+           data-tooltip="Pengaturan Layanan"
+           @if ($layananAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-sliders"></i></span>
             <span class="sigap-nav-label">Pengaturan Layanan</span>
         </a>
@@ -202,9 +219,9 @@
             };
 
             syncBadge('badge-total-tindakan', nextCounts.total_tindakan, 99);
-            syncBadge('badge-antrean-operator', nextCounts.antrean);
-            syncBadge('badge-buat-surat-operator', nextCounts.diproses);
-            syncBadge('badge-periksa-surat-operator', nextCounts.periksa);
+            syncBadge('badge-antrean-operator', nextCounts.antrean, 99);
+            syncBadge('badge-buat-surat-operator', nextCounts.diproses, 99);
+            syncBadge('badge-periksa-surat-operator', nextCounts.periksa, 99);
             perbaruiPusatTindakan(data.per_status || {}, nextCounts.total_tindakan);
 
             if (shouldReload(nextCounts)) {
