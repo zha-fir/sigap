@@ -59,12 +59,12 @@
             <span class="sigap-nav-label">Hari Libur</span>
         </a>
     </li>
-    <li>
+    {{-- <li>
         <a class="sigap-nav-link {{ request()->routeIs('admin.log.*') ? 'active' : '' }}"
            href="{{ route('admin.log.index') }}" data-tooltip="Log Aktivitas"
            @if (request()->routeIs('admin.log.*')) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-clock-history"></i></span>
             <span class="sigap-nav-label">Log Aktivitas</span>
         </a>
-    </li>
+    </li> --}}
 </ul>

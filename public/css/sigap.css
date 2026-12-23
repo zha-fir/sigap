@@ -1360,3 +1360,124 @@ a.stat-link .card { transition: border-color .15s ease, box-shadow .15s ease; }
 .btn.is-loading .btn-icon-default { display: none; }
 
 .min-w-0 { min-width: 0 !important; }
+
+/* ==========================================================================
+   Fase 3: komponen bersama dashboard
+   ========================================================================== */
+.sigap-page-head { align-items: flex-start; }
+.sigap-page-head-text { min-width: 0; }
+.sigap-page-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.sigap-stat-link { display: block; height: 100%; }
+.sigap-stat-link .stat-card { height: 100%; }
+.stat-hint { margin-top: 4px; font-size: .74rem; }
+
+.sigap-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.sigap-panel-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-weight: 600;
+}
+.sigap-panel-title > span { min-width: 0; overflow-wrap: anywhere; }
+.sigap-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+.sigap-panel-actions a { white-space: nowrap; }
+.sigap-panel.h-100 { height: 100%; }
+
+.sigap-empty { padding: 28px 16px; }
+.sigap-empty-title { font-weight: 600; color: var(--sigap-text); }
+.sigap-empty-text { margin-top: 2px; font-size: .84rem; overflow-wrap: anywhere; }
+
+.sigap-attention {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--sigap-border);
+    border-left: 4px solid #F59E0B;
+    border-radius: 12px;
+    background: #FFFBEB;
+    color: #92400E;
+}
+.sigap-attention-success { border-left-color: #10B981; background: #ECFDF5; color: #065F46; }
+.sigap-attention-danger { border-left-color: #EF4444; background: #FEF2F2; color: #991B1B; }
+.sigap-attention .stat-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    font-size: 1rem;
+    border-radius: 10px;
+}
+.sigap-attention-body {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-size: .86rem;
+}
+.sigap-attention-title { font-size: .92rem; font-weight: 700; line-height: 1.35; }
+.sigap-attention-title + .sigap-attention-list,
+.sigap-attention-title + .sigap-attention-text { margin-top: 4px; }
+.sigap-attention-text { overflow-wrap: anywhere; }
+.sigap-attention-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+.sigap-attention-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sigap-attention-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.sigap-attention-list li > span {
+    flex: 1 1 180px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sigap-service-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-width: 0;
+    font-size: .86rem;
+}
+
+@media (max-width: 575.98px) {
+    .sigap-panel-head { padding: .75rem .9rem; }
+    .sigap-attention { padding: 12px; }
+    .sigap-attention-actions { flex: 1 1 100%; }
+    .sigap-attention-actions .btn { width: 100%; }
+    .sigap-empty { padding: 22px 10px; }
+}

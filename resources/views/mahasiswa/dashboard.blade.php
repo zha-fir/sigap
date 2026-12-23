@@ -3,11 +3,7 @@
 @section('title', 'Dashboard Mahasiswa')
 
 @section('content')
-    <div class="page-head">
-        <div>
-            <h1 class="page-head-title">Dashboard Mahasiswa</h1>
-            <p class="page-head-sub">Pantau pengajuan surat dan status layanan Anda.</p>
-        </div>
+    <x-page-head title="Dashboard Mahasiswa" subtitle="Pantau pengajuan surat dan status layanan Anda.">
         @if (Route::has('mahasiswa.pengajuan.create'))
             @if ($infoLayanan['bisa_ajukan_baru'] ?? false)
                 <a href="{{ route('mahasiswa.pengajuan.create', ['dari' => 'dashboard']) }}" class="btn btn-primary">
@@ -22,9 +18,42 @@
                 </button>
             @endif
         @endif
-    </div>
+    </x-page-head>
 
     <x-welcome-card />
+
+    {{-- Perlu tindakan lebih dulu --}}
+    @php
+        $statusPerhatian = [
+            \App\StatusPengajuan::PerluRevisi,
+            \App\StatusPengajuan::SiapDiambil,
+        ];
+        $daftarPerhatian = collect($ringkasan)->filter(
+            fn ($r) => in_array($r['status'], $statusPerhatian, true) && $r['total'] > 0
+        );
+    @endphp
+
+    @if ($daftarPerhatian->isNotEmpty())
+        <x-attention-panel tone="warning" icon="exclamation-triangle-fill" title="Perlu tindakan Anda" class="mb-4">
+            <ul class="sigap-attention-list">
+                @foreach ($daftarPerhatian as $r)
+                    <li>
+                        <span>
+                            <strong>{{ $r['total'] }}</strong> pengajuan {{ \Illuminate\Support\Str::lower($r['status']->label()) }}.
+                        </span>
+                        <a href="{{ Route::has('mahasiswa.pengajuan.index') ? route('mahasiswa.pengajuan.index', ['status' => $r['status']->value]) : '#' }}"
+                           class="btn btn-sm btn-warning flex-shrink-0">
+                            Lihat
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </x-attention-panel>
+    @else
+        <x-attention-panel tone="success" icon="check-circle" class="mb-4">
+            Tidak ada pengajuan yang perlu ditindaklanjuti saat ini.
+        </x-attention-panel>
+    @endif
 
     @if (isset($infoLayanan))
         @include('mahasiswa.partials.info-layanan', ['infoLayanan' => $infoLayanan])
@@ -33,50 +62,34 @@
     <h2 class="section-title">Ringkasan Aktivitas</h2>
     <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
         <div class="col">
-            <div class="card stat-card">
-                <div class="card-body">
-                    <div>
-                        <p class="stat-label">Total Pengajuan</p>
-                        <p class="stat-value">{{ $totalPengajuan }}</p>
-                    </div>
-                    <span class="stat-icon stat-icon-sky"><i class="bi bi-folder2-open"></i></span>
-                </div>
-            </div>
+            <x-stat-card label="Total Pengajuan" :value="$totalPengajuan" icon="folder2-open" tone="sky" />
         </div>
         @foreach ($ringkasan as $r)
             @php
                 $ikonKartu = match ($r['status']) {
-                    \App\StatusPengajuan::Diajukan => ['bi-send', 'stat-icon-sky'],
-                    \App\StatusPengajuan::PerluRevisi => ['bi-exclamation-triangle', 'stat-icon-amber'],
-                    \App\StatusPengajuan::SudahDiperbaiki => ['bi-arrow-repeat', 'stat-icon-sky'],
-                    \App\StatusPengajuan::SiapDiambil => ['bi-check2-circle', 'stat-icon-green'],
-                    default => ['bi-file-earmark-text', 'stat-icon-sky'],
+                    \App\StatusPengajuan::Diajukan => ['send', 'sky'],
+                    \App\StatusPengajuan::PerluRevisi => ['exclamation-triangle', 'amber'],
+                    \App\StatusPengajuan::SudahDiperbaiki => ['arrow-repeat', 'sky'],
+                    \App\StatusPengajuan::SiapDiambil => ['check2-circle', 'green'],
+                    default => ['file-earmark-text', 'sky'],
                 };
             @endphp
             <div class="col">
-                <a href="{{ Route::has('mahasiswa.pengajuan.index') ? route('mahasiswa.pengajuan.index', ['status' => $r['status']->value]) : '#' }}"
-                   class="stat-link" title="{{ $r['status']->label() }}">
-                    <div class="card stat-card">
-                        <div class="card-body">
-                            <div class="min-w-0">
-                                <p class="stat-label text-truncate">{{ $r['status']->label() }}</p>
-                                <p class="stat-value">{{ $r['total'] }}</p>
-                            </div>
-                            <span class="stat-icon {{ $ikonKartu[1] }}"><i class="bi {{ $ikonKartu[0] }}"></i></span>
-                        </div>
-                    </div>
-                </a>
+                <x-stat-card :label="$r['status']->label()" :value="$r['total']"
+                    :icon="$ikonKartu[0]" :tone="$ikonKartu[1]"
+                    :href="Route::has('mahasiswa.pengajuan.index') ? route('mahasiswa.pengajuan.index', ['status' => $r['status']->value]) : '#'"
+                    :title="$r['status']->label()" />
             </div>
         @endforeach
     </div>
 
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span><i class="bi bi-clock-history me-2 text-primary"></i>Pengajuan Terbaru</span>
+    <x-panel title="Pengajuan Terbaru" icon="clock-history">
+        <x-slot:actions>
             <a href="{{ route('mahasiswa.pengajuan.index') }}" class="small text-decoration-none fw-semibold">
                 Lihat semua <i class="bi bi-arrow-right"></i>
             </a>
-        </div>
+        </x-slot:actions>
+
         <div class="table-responsive">
             <table class="table table-hover align-middle">
                 <thead>
@@ -127,15 +140,12 @@
                     @empty
                         <tr>
                             <td colspan="4">
-                                <div class="empty-state">
-                                    <i class="bi bi-inbox"></i>
-                                    Belum ada pengajuan.
-                                </div>
+                                <x-empty-state icon="inbox">Belum ada pengajuan.</x-empty-state>
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
+    </x-panel>
 @endsection
