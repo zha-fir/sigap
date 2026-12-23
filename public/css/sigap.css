@@ -1481,3 +1481,42 @@ a.stat-link .card { transition: border-color .15s ease, box-shadow .15s ease; }
     .sigap-attention-actions .btn { width: 100%; }
     .sigap-empty { padding: 22px 10px; }
 }
+
+/* ==========================================================================
+   Fase 4: notifikasi mahasiswa
+   ========================================================================== */
+.sigap-notif-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.sigap-notif-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 5px 12px;
+    border: 1px solid var(--sigap-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sigap-text);
+    font-size: .78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.sigap-notif-chip:hover { border-color: var(--sigap-sky); background: var(--sigap-bg); color: var(--sigap-dark); }
+.sigap-notif-chip:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(56, 189, 248, .28); }
+.sigap-notif-chip.is-active { background: var(--sigap-dark); border-color: var(--sigap-dark); color: #fff; }
+.sigap-notif-row { border-left: 0; border-right: 0; padding: .85rem 1rem; }
+.sigap-notif-row.is-unread { background: #F5FBFF; box-shadow: inset 3px 0 0 var(--sigap-dark); }
+.sigap-notif-row-title { overflow-wrap: anywhere; }
+.sigap-notif-item .sigap-nav-dot { flex: 0 0 auto; margin-top: 6px; }
+.sigap-notif-catatan { overflow-wrap: anywhere; }
+.sigap-notif-time { margin-top: 2px; font-size: .72rem; color: var(--sigap-muted); }
+
+@media (max-width: 575.98px) {
+    .sigap-notif-chip { padding: 5px 10px; font-size: .74rem; }
+    .sigap-notif-row { padding: .75rem .9rem; }
+}

@@ -10,28 +10,12 @@
     $layananHariIni = null;
     $adminHeader = null;
     $kajurHeader = null;
-    $pengajuanPerStatus = collect();
-    $mahasiswaBerjalan = 0;
-    $mahasiswaSelesai = 0;
+    $notifPratinjau = collect();
 
     if ($roleAktif === 'mahasiswa') {
         $notifMahasiswa = \App\Http\Controllers\Mahasiswa\NotifikasiController::ringkasan();
         $notifTotal = (int) $notifMahasiswa['total'];
-
-        $mahasiswa = $pengguna->mahasiswa;
-        if ($mahasiswa) {
-            $pengajuanPerStatus = \App\Models\Pengajuan::toBase()
-                ->where('mahasiswa_id', $mahasiswa->id)
-                ->selectRaw('status, count(*) as total')
-                ->groupBy('status')
-                ->pluck('total', 'status');
-
-            $mahasiswaSelesai = (int) ($pengajuanPerStatus[\App\StatusPengajuan::Selesai->value] ?? 0);
-            $mahasiswaBerjalan = (int) $pengajuanPerStatus->sum()
-                - $mahasiswaSelesai
-                - (int) ($pengajuanPerStatus[\App\StatusPengajuan::Ditolak->value] ?? 0)
-                - (int) ($pengajuanPerStatus[\App\StatusPengajuan::Draft->value] ?? 0);
-        }
+        $notifPratinjau = \App\Http\Controllers\Mahasiswa\NotifikasiController::pratinjau(5);
 
         $layananHariIni = app(\App\Services\LayananHarianOperatorService::class)->ringkasanHariIni();
     } elseif ($roleAktif === 'kajur') {

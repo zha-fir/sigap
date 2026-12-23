@@ -1,5 +1,4 @@
 @php
-    $notif = \App\Http\Controllers\Mahasiswa\NotifikasiController::ringkasan();
     $dashboardAktif = request()->routeIs('mahasiswa.dashboard');
     $pengajuanAktif = request()->routeIs('mahasiswa.pengajuan.*');
     $notifikasiAktif = request()->routeIs('mahasiswa.notifikasi.*');
@@ -18,18 +17,17 @@
     <li>
         <a class="sigap-nav-link {{ $pengajuanAktif ? 'active' : '' }}"
            href="{{ route('mahasiswa.pengajuan.index') }}"
-           data-tooltip="Daftar Pengajuan" @if ($pengajuanAktif) aria-current="page" @endif>
+           data-tooltip="Pengajuan Saya" @if ($pengajuanAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-envelope-paper"></i></span>
-            <span class="sigap-nav-label">Daftar Pengajuan</span>
+            <span class="sigap-nav-label">Pengajuan Saya</span>
         </a>
     </li>
     <li>
         <a class="sigap-nav-link {{ $notifikasiAktif ? 'active' : '' }}"
            href="{{ route('mahasiswa.notifikasi.index') }}"
-           data-tooltip="Semua Notifikasi" @if ($notifikasiAktif) aria-current="page" @endif>
+           data-tooltip="Notifikasi" @if ($notifikasiAktif) aria-current="page" @endif>
             <span class="sigap-nav-icon"><i class="bi bi-bell"></i></span>
-            <span class="sigap-nav-label">Semua Notifikasi</span>
-            <span class="sigap-nav-badge text-bg-danger {{ $notif['total'] > 0 ? '' : 'd-none' }}">{{ $notif['total'] > 99 ? '99+' : $notif['total'] }}</span>
+            <span class="sigap-nav-label">Notifikasi</span>
         </a>
     </li>
     <li>

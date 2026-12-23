@@ -1,7 +1,4 @@
 @php
-    $ringkasanPerStatus = collect($notifMahasiswa['per_status'] ?? [])
-        ->keyBy(fn ($item) => $item['status']->value);
-
     $layanan = $layananHariIni ?? null;
     $layananAktif = $layanan['layanan'] ?? null;
     $labelLayanan = 'Tutup';
@@ -30,16 +27,12 @@
         : now()->locale('id')->translatedFormat('l, d F Y');
     $catatanPergeseran = $layanan['catatan_pergeseran'] ?? null;
 
-    $statusAksi = [
+    $kejadian = collect($notifPratinjau ?? []);
+    $statusPrioritas = [
         \App\StatusPengajuan::PerluRevisi,
         \App\StatusPengajuan::SiapDiambil,
         \App\StatusPengajuan::Ditolak,
-        \App\StatusPengajuan::Diproses,
-        \App\StatusPengajuan::MenungguTtd,
-        \App\StatusPengajuan::Ditandatangani,
-        \App\StatusPengajuan::Selesai,
     ];
-    $adaAksi = false;
 @endphp
 
 <div class="sigap-operator-head">
@@ -49,7 +42,7 @@
     </div>
     <span class="sigap-operator-head-total">
         <strong>{{ (int) $notifTotal }}</strong>
-        <span>notifikasi baru</span>
+        <span>belum dilihat</span>
     </span>
 </div>
 
@@ -81,59 +74,53 @@
         </a>
     </div>
 
-    <div class="sigap-operator-cards is-two">
-        <a href="{{ route('mahasiswa.pengajuan.index') }}" class="sigap-operator-card">
-            <span class="sigap-operator-card-icon"><i class="bi bi-hourglass-split"></i></span>
-            <span class="sigap-operator-card-value">{{ (int) $mahasiswaBerjalan }}</span>
-            <span class="sigap-operator-card-label">Pengajuan berjalan</span>
-        </a>
-        <a href="{{ route('mahasiswa.pengajuan.index', ['status' => \App\StatusPengajuan::Selesai->value]) }}" class="sigap-operator-card">
-            <span class="sigap-operator-card-icon"><i class="bi bi-check2-circle"></i></span>
-            <span class="sigap-operator-card-value">{{ (int) $mahasiswaSelesai }}</span>
-            <span class="sigap-operator-card-label">Pengajuan selesai</span>
-        </a>
-    </div>
+    <div class="sigap-notif-group-title">Kejadian terbaru</div>
 
-    <div class="sigap-notif-group-title">Perlu perhatian</div>
-
-    @foreach ($statusAksi as $status)
+    @forelse ($kejadian as $n)
         @php
-            $jumlah = (int) ($ringkasanPerStatus[$status->value]['jumlah'] ?? 0);
-            $prioritas = in_array($status, [
-                \App\StatusPengajuan::PerluRevisi,
-                \App\StatusPengajuan::SiapDiambil,
-                \App\StatusPengajuan::Ditolak,
-            ], true);
+            $pengajuan = $n->pengajuan;
+            $status = \App\StatusPengajuan::tryFrom($n->status_ke);
+            $prioritas = $status && in_array($status, $statusPrioritas, true);
+            $labelAntrianKejadian = $pengajuan
+                ? (($pengajuan->nomor_antrian && $pengajuan->antrian_tanggal)
+                    ? $pengajuan->labelAntrian()
+                    : ($pengajuan->status === \App\StatusPengajuan::Draft
+                        ? 'Belum ada (Draft)'
+                        : $pengajuan->labelAntrian()))
+                : '-';
+            $tindakan = $status
+                ? \App\Http\Controllers\Mahasiswa\NotifikasiController::labelTindakan($status)
+                : 'Status diperbarui';
         @endphp
-        @if ($jumlah > 0)
-            @php $adaAksi = true; @endphp
-            <a href="{{ route('mahasiswa.notifikasi.index', ['status' => $status->value]) }}"
-               class="sigap-notif-item sigap-operator-notif-item {{ $prioritas ? 'is-priority' : '' }}">
-                <span class="sigap-nav-dot text-{{ $status->badge() }}"></span>
-                <span class="flex-grow-1 min-w-0">
-                    <span class="sigap-notif-title d-block">{{ $status->label() }}</span>
-                    <span class="sigap-notif-meta d-block">
-                        {{ $prioritas ? 'Perlu ditindaklanjuti' : 'Perkembangan pengajuan' }}
-                    </span>
+        <a href="{{ route('mahasiswa.pengajuan.show', ['pengajuan' => $n->pengajuan_id, 'dari' => 'notifikasi']) }}"
+           class="sigap-notif-item {{ $prioritas ? 'is-priority' : 'is-unread' }}">
+            <span class="sigap-nav-dot text-{{ $status?->badge() ?? 'secondary' }}"></span>
+            <span class="flex-grow-1 min-w-0">
+                <span class="sigap-notif-title d-block">{{ $pengajuan->jenisSurat->nama ?? '-' }}</span>
+                <span class="sigap-notif-meta d-block">
+                    {{ $labelAntrianKejadian }}
+                    &middot;
+                    <span class="fw-semibold">{{ $status?->label() ?? $n->status_ke }}</span>
+                    &middot; {{ $tindakan }}
                 </span>
-                <span class="sigap-operator-notif-count text-bg-{{ $status->badge() }}">
-                    {{ $jumlah > 99 ? '99+' : $jumlah }}
-                </span>
-                <i class="bi bi-chevron-right sigap-operator-task-chevron"></i>
-            </a>
-        @endif
-    @endforeach
-
-    @if (! $adaAksi)
-        <div class="sigap-operator-empty">
-            <i class="bi bi-bell-slash"></i>
-            <span>Tidak ada notifikasi baru.</span>
+                @if ($n->catatan)
+                    <span class="sigap-notif-meta sigap-notif-catatan d-block">{{ \Illuminate\Support\Str::limit($n->catatan, 60) }}</span>
+                @endif
+                <span class="sigap-notif-time d-block">{{ $n->created_at->translatedFormat('d M Y, H:i') }}</span>
+            </span>
+            <i class="bi bi-chevron-right sigap-operator-task-chevron"></i>
+        </a>
+    @empty
+        <div class="sigap-dropdown-empty">
+            <i class="bi bi-bell-slash d-block mb-1 fs-5"></i>
+            <span class="d-block fw-semibold">Belum ada notifikasi baru.</span>
+            <span class="d-block">Kabar pengajuan baru akan muncul di sini.</span>
         </div>
-    @endif
+    @endforelse
 </div>
 
 <div class="sigap-dropdown-foot sigap-operator-foot">
-    <a href="{{ route('mahasiswa.pengajuan.index') }}"><i class="bi bi-folder2-open"></i>Pengajuan</a>
+    <a href="{{ route('mahasiswa.pengajuan.index') }}"><i class="bi bi-folder2-open"></i>Pengajuan Saya</a>
     <a href="{{ route('mahasiswa.pengajuan.create') }}"><i class="bi bi-plus-lg"></i>Buat Pengajuan</a>
     <a href="{{ route('mahasiswa.notifikasi.index') }}"><i class="bi bi-bell"></i>Semua Notifikasi</a>
 </div>
