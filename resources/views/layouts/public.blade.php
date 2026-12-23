@@ -43,8 +43,8 @@
 
     <footer class="public-footer">
         <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-1 text-center text-md-start">
-            <span><strong>SIGAP</strong> &middot; Sistem Informasi Administrasi Surat Jurusan</span>
-            <span>Jurusan Teknik Informatika, Fakultas Teknik, Universitas Negeri Gorontalo</span>
+            <span><strong>SIGAP</strong> &middot; Sistem Informasi Gerbang Akademik Persuratan</span>
+            <span>&copy; {{ now()->year }} Tim SIGAP &middot; Sistem Informasi, Fakultas Teknik, Universitas Negeri Gorontalo</span>
         </div>
     </footer>
 

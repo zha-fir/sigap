@@ -10,6 +10,8 @@ use App\Models\TemplateSurat;
 use App\Models\HariLibur;
 use App\Services\HariLayananService;
 use App\Services\LayananHarianOperatorService;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class LoginController extends Controller
 {
@@ -47,7 +49,7 @@ class LoginController extends Controller
                 'keterangan' => trim(($ringkasan['catatan_izin'] ?? 'Layanan penerimaan surat tutup sementara.')
                     . ($ringkasan['izin_sampai']
                         ? ' Izin sampai ' . $ringkasan['izin_sampai']->locale('id')->translatedFormat('l, j F Y')
-                            . ' (' . $ringkasan['jumlah_hari_izin'] . ' hari termasuk hari ini).'
+                        . ' (' . $ringkasan['jumlah_hari_izin'] . ' hari termasuk hari ini).'
                         : ' Izin hari ini saja.')),
                 'warna' => 'danger',
             ];
@@ -108,6 +110,7 @@ class LoginController extends Controller
     }
 
     // Memproses form login
+    // Memproses form login
     public function store(Request $request)
     {
         // 1. Cek isian form
@@ -116,12 +119,33 @@ class LoginController extends Controller
             'password' => ['required'],
         ]);
 
-        // 2. Cocokkan email + password, dan akun harus aktif
-        if (! Auth::attempt($data + ['is_active' => true], $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'Email atau password salah, atau akun tidak aktif.'])->onlyInput('email');
+        // 2. Batas gagal login per email + IP.
+        // Email lain dari IP kampus yang sama tidak ikut terkunci.
+        $kunciBatas = 'login-gagal:' . sha1(
+            Str::lower(trim($data['email'])) . '|' . $request->ip()
+        );
+
+        if (RateLimiter::tooManyAttempts($kunciBatas, 5)) {
+            $detik = RateLimiter::availableIn($kunciBatas);
+
+            return back()
+                ->withErrors([
+                    'email' => "Terlalu banyak percobaan masuk untuk email ini. Coba lagi dalam {$detik} detik.",
+                ])
+                ->onlyInput('email');
         }
 
-        // 3. Login berhasil: buat session baru, lalu arahkan ke dashboard
+        // 3. Cocokkan email + password, dan akun harus aktif
+        if (! Auth::attempt($data + ['is_active' => true], $request->boolean('remember'))) {
+            RateLimiter::hit($kunciBatas, 60);
+
+            return back()
+                ->withErrors(['email' => 'Email atau password salah, atau akun tidak aktif.'])
+                ->onlyInput('email');
+        }
+
+        // 4. Login berhasil: hapus hitungan gagal dan buat session baru
+        RateLimiter::clear($kunciBatas);
         $request->session()->regenerate();
 
         return redirect()->route('dashboard');
